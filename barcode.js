@@ -115,13 +115,15 @@ const Barcode = (() => {
         else msg.textContent = 'Nessun codice trovato: prova una foto più vicina e nitida';
       };
       d.oncancel = e => { e.preventDefault(); finish(null); };
+      $('#bc-torch').hidden = true;
       d.showModal();
       msg.textContent = 'Inquadra il codice a barre o il quadratino dei farmaci';
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       } catch (e) {
-        toast(e.name === 'NotAllowedError' ? 'Fotocamera bloccata: consentila nelle impostazioni del browser' : 'Nessuna fotocamera disponibile');
-        finish(null); return;
+        // il lettore resta aperto: il codice si può ancora leggere da una foto
+        if (!done && !inp.files.length) msg.textContent = `${e.name === 'NotAllowedError' ? 'Fotocamera bloccata: consentila nelle impostazioni del browser' : 'Nessuna fotocamera disponibile'}. Puoi leggere il codice da una foto.`;
+        return;
       }
       if (done) { stream.getTracks().forEach(t => t.stop()); return; }
       video.srcObject = stream;
@@ -132,7 +134,7 @@ const Barcode = (() => {
         $('#bc-torch').onclick = () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); };
       } else $('#bc-torch').hidden = true;
       let detect;
-      try { detect = await makeDetector(); } catch (e) { toast(e.message); finish(null); return; }
+      try { detect = await makeDetector(); } catch (e) { finish(null); toast(e.message); return; }
       const tick = async () => {
         if (done) return;
         const code = String(await detect(video) || '').trim();

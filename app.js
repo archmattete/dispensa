@@ -13,7 +13,7 @@ const cleanPrefs = p => {
   return { food: days('food'), med: days('med'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
 };
 const DAYS = [[30, '30 giorni prima'], [7, '7 giorni prima'], [3, '3 giorni prima'], [1, 'il giorno prima'], [0, 'il giorno stesso']];
-// log: { id, name, kind, code, qty, how: 'used' | 'tossed', date }
+// log: { id, name, kind, code, place, afterOpen, qty, how: 'used' | 'tossed', date }
 const cleanState = s => ({
   items: (Array.isArray(s?.items) ? s.items : []).map(Logic.clean).filter(Boolean),
   log: (Array.isArray(s?.log) ? s.log : []).filter(x => x && typeof x.name === 'string' && Logic.isDate(x.date) && ['used', 'tossed'].includes(x.how)),
@@ -62,7 +62,7 @@ function row(x, now) {
 function finish(id, how) {
   const it = state.items.find(x => x.id === id), before = state;
   if (!it) return;
-  const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, qty: 1, how, date: Logic.today() };
+  const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, place: it.place, afterOpen: it.afterOpen, qty: 1, how, date: Logic.today() };
   if (save({ ...state, items: Logic.take(state.items, id), log: [entry, ...state.log].slice(0, 2000) }))
     toast(`${it.name}: ${how === 'used' ? 'usato' : 'buttato'}${it.qty > 1 ? `, ne restano ${it.qty - 1}` : ''}`, () => save(before));
 }
