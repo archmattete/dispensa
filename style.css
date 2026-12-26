@@ -63,6 +63,18 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 600; font-s
 #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); }
 #toast button { color: inherit; text-decoration: underline; }
 
+/* Cibi in scadenza e ricette */
+#dlg-ideas h3 { font-size: 1rem; margin: 20px 0 8px; } #dlg-ideas .seg button { flex: 1 1 auto; padding: 0 2px; font-size: .88rem; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { min-height: 44px; max-width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; overflow-wrap: anywhere; }
+.chip[aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); } .chip[aria-pressed=true] small { color: inherit; }
+details { margin-bottom: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+summary { padding: 12px 0; cursor: pointer; list-style: none; position: relative; padding-right: 26px; overflow-wrap: anywhere; } summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; position: absolute; right: 2px; top: 10px; font-size: 1.3rem; line-height: 1.2; color: var(--main); } details[open] summary::after { content: '−'; }
+details li { padding: 6px 0; overflow-wrap: anywhere; } details li + li { border: 0; } details em { font-style: normal; font-size: .84rem; font-weight: 600; color: var(--warn); } .miss { color: var(--muted); }
+details ul { padding-bottom: 6px; border-bottom: 1px solid var(--line); } details ol { margin: 8px 0 12px; padding-left: 22px; }
+.tips li { padding: 10px 0; } .tips p { margin: 2px 0; } .tips a { display: inline-flex; align-items: center; min-height: 44px; color: var(--main); font-weight: 600; }
+
 /* Lettore di codici (barcode.js) */
 dialog.bc-dlg { width: 100%; max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border-radius: 0; background: #000; }
 dialog.bc-dlg[open] { display: flex; flex-direction: column; }

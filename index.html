@@ -26,6 +26,7 @@
       <button data-kind="med" aria-pressed="false">Farmaci</button>
     </div>
     <input type="search" id="q" placeholder="Cerca nome o posto" aria-label="Cerca">
+    <button class="btn" id="btn-ideas"></button>
   </div>
   <div id="list"></div>
 </main>
@@ -65,6 +66,15 @@
   </form>
 </dialog>
 
+<dialog id="dlg-ideas">
+  <h2>Cibi in scadenza e ricette</h2>
+  <div class="seg" id="idea-days" role="group" aria-label="Scadono entro">
+    <button data-n="3">3 giorni</button><button data-n="7">7 giorni</button><button data-n="14">14 giorni</button><button data-n="30">30 giorni</button>
+  </div>
+  <div id="ideas"></div>
+  <div class="foot"><button class="btn" data-close>Chiudi</button></div>
+</dialog>
+
 <dialog id="dlg-log"><h2>Storico</h2><div id="log"></div><div class="foot"><button class="btn" data-close>Chiudi</button></div></dialog>
 
 <dialog id="dlg-menu">
@@ -84,6 +94,7 @@
 
 <div id="toast" role="status" hidden><span></span><button class="plain" hidden>Annulla</button></div>
 <script src="logic.js"></script>
+<script src="recipes.js"></script>
 <script src="barcode.js"></script>
 <script src="app.js"></script>
 </body>
