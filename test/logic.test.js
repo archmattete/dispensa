@@ -56,3 +56,12 @@ test('consumabili: categoria conservata, senza scadenza e con avvisi propri', ()
   assert.equal(r.count, 1);
   assert.match(r.text, /🧻 Batterie AA: scade tra 30 giorni/);
 });
+test('farmaci: cerotti e termometro senza scadenza, disinfettante con scadenza lontana', () => {
+  const now = new Date(2026, 11, 26, 10), day = '2026-12-26', p = { ...prefs, med: [30] };
+  const term = L.clean({ id: 't', name: 'Termometro', kind: 'med' });
+  assert.equal(term.kind, 'med');
+  assert.equal(L.group(term, day), 'none');
+  const dis = L.clean({ id: 'd', name: 'Disinfettante', kind: 'med', expiry: '2029-12-31' });
+  assert.equal(L.group(dis, day), 'later');
+  assert.equal(L.ics([term, dis], p, now).count, 1);
+});

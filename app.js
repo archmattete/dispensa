@@ -78,7 +78,14 @@ function openToday(id) {
 /* ---------- Scheda ---------- */
 const F = $('#f-item').elements;
 function monthMode(on) { F.monthOnly.checked = on; F.expiry.hidden = on; F.month.hidden = !on; F.expiry.disabled = on; F.month.disabled = !on; }
-function kindHint() { $('#expiry-label').textContent = F.kind.value === 'home' ? 'Scadenza (se c\'è)' : 'Scadenza'; }
+const MED_NAMES = ['Cerotti', 'Garze sterili', 'Bende', 'Cerotto a nastro', 'Cotone', 'Disinfettante', 'Acqua ossigenata', 'Soluzione fisiologica', 'Ghiaccio istantaneo', 'Guanti monouso', 'Mascherine', 'Termometro', 'Misuratore di pressione'];
+function kindHint() {
+  const k = F.kind.value;
+  $('#expiry-label').textContent = k === 'food' ? 'Scadenza' : 'Scadenza (se c\'è)';
+  $('#kind-note').textContent = k === 'med' ? 'Medicinali, ma anche cerotti, garze, disinfettanti, termometro. Se non c\'è una scadenza, lascia vuoto.' : '';
+  $('#kind-note').hidden = k !== 'med';
+  $('#names').innerHTML = k === 'med' ? MED_NAMES.map(n => `<option value="${n}">`).join('') : '';
+}
 function openItem(it, preset = {}, msg = '') {
   editing = it?.id || null;
   const v = { kind: kind || 'food', qty: 1, ...preset, ...it };

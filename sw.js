@@ -1,5 +1,5 @@
 // A ogni pubblicazione aumenta il numero
-const CACHE = 'dispensa-v4';
+const CACHE = 'dispensa-v5';
 const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'recipes.js', 'barcode.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing/zxing.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
