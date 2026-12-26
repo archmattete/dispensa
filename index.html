@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dispensa</title>
-<meta name="description" content="Scadenze di cibo e farmaci di casa.">
+<meta name="description" content="Scadenze di cibo e farmaci, e scorte per la casa.">
 <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,6 +24,7 @@
       <button data-kind="" aria-pressed="true">Tutto</button>
       <button data-kind="food" aria-pressed="false">Cibo</button>
       <button data-kind="med" aria-pressed="false">Farmaci</button>
+      <button data-kind="home" aria-pressed="false">Consumabili</button>
     </div>
     <input type="search" id="q" placeholder="Cerca nome o posto" aria-label="Cerca">
     <button class="btn" id="btn-ideas"></button>
@@ -44,10 +45,11 @@
     <div class="seg" role="radiogroup" aria-label="Tipo">
       <label><input type="radio" name="kind" value="food" checked><span>Cibo</span></label>
       <label><input type="radio" name="kind" value="med"><span>Farmaco</span></label>
+      <label><input type="radio" name="kind" value="home"><span>Consumabili</span></label>
     </div>
     <label>Nome<input name="name" required maxlength="120"></label>
     <div class="two">
-      <label>Scadenza<input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
+      <label><span id="expiry-label">Scadenza</span><input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
       <label>Quantità<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
     </div>
     <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
@@ -82,6 +84,7 @@
   <form id="f-prefs">
     <fieldset><legend>Cibo: avvisami</legend><div class="days" data-days="food"></div></fieldset>
     <fieldset><legend>Farmaci: avvisami</legend><div class="days" data-days="med"></div></fieldset>
+    <fieldset><legend>Consumabili (se c'è una scadenza): avvisami</legend><div class="days" data-days="home"></div></fieldset>
     <label>Ora degli avvisi<select name="hour"></select></label>
   </form>
   <button class="btn main wide" id="btn-ics">Metti gli avvisi nel calendario</button>

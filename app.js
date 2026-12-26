@@ -7,10 +7,10 @@ const fmt = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'nume
 
 /* ---------- Dati (localStorage) ---------- */
 const KEY = 'dispensa';
-const PREFS = { food: [7, 1, 0], med: [30, 7, 0], hour: 9 };
+const PREFS = { food: [7, 1, 0], med: [30, 7, 0], home: [30], hour: 9 };
 const cleanPrefs = p => {
   const days = k => Array.isArray(p?.[k]) ? p[k].filter(n => DAYS.some(d => d[0] === n)) : PREFS[k];
-  return { food: days('food'), med: days('med'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
+  return { food: days('food'), med: days('med'), home: days('home'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
 };
 const DAYS = [[30, '30 giorni prima'], [7, '7 giorni prima'], [3, '3 giorni prima'], [1, 'il giorno prima'], [0, 'il giorno stesso']];
 // log: { id, name, kind, code, place, afterOpen, qty, how: 'used' | 'tossed', date }
@@ -45,17 +45,17 @@ function render() {
     const l = shown.filter(x => Logic.group(x, now) === g);
     return l.length ? `<section class="${g}"><h2>${title} <span>${l.length}</span></h2><ul>${l.map(x => row(x, now)).join('')}</ul></section>` : '';
   }).join('') || (state.items.length
-    ? '<p class="empty">Nessun prodotto corrisponde alla ricerca.</p>'
+    ? `<p class="empty">${q ? 'Nessun prodotto corrisponde alla ricerca.' : 'Nessun prodotto in questa categoria.'}</p>`
     : '<p class="empty"><b>La dispensa è vuota</b>Aggiungi un prodotto a mano o leggi il codice sulla confezione. Qui vedrai per primo quello che scade prima.</p>');
   const soon = Recipes.expiring(state.items, 7, now).length;
-  $('#btn-ideas').hidden = kind === 'med' || !state.items.some(x => x.kind === 'food');
+  $('#btn-ideas').hidden = (kind && kind !== 'food') || !state.items.some(x => x.kind === 'food');
   $('#btn-ideas').textContent = soon ? `Ricette per ${soon} ${soon === 1 ? 'cibo' : 'cibi'} in scadenza` : 'Cibi in scadenza e ricette';
   const urgent = state.items.filter(x => ['expired', 'week'].includes(Logic.group(x, now))).length;
   (urgent ? navigator.setAppBadge?.(urgent) : navigator.clearAppBadge?.())?.catch(() => {});
 }
 function row(x, now) {
   const d = Logic.due(x);
-  const info = [x.kind === 'med' ? 'Farmaco' : 'Cibo', x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
+  const info = [Logic.KINDS[x.kind].label, x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}"><span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
     ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
     <button class="btn use" data-use="${esc(x.id)}" aria-label="Usato: ${esc(x.name)}">Usato</button></li>`;
@@ -78,21 +78,24 @@ function openToday(id) {
 /* ---------- Scheda ---------- */
 const F = $('#f-item').elements;
 function monthMode(on) { F.monthOnly.checked = on; F.expiry.hidden = on; F.month.hidden = !on; F.expiry.disabled = on; F.month.disabled = !on; }
+function kindHint() { $('#expiry-label').textContent = F.kind.value === 'home' ? 'Scadenza (se c\'è)' : 'Scadenza'; }
 function openItem(it, preset = {}, msg = '') {
   editing = it?.id || null;
   const v = { kind: kind || 'food', qty: 1, ...preset, ...it };
   scanned = v.code || '';
   $('#f-item').reset();
   F.kind.value = v.kind;
+  kindHint();
   for (const k of ['name', 'expiry', 'qty', 'place', 'opened', 'afterOpen', 'note']) F[k].value = v[k] ?? '';
   F.month.value = v.expiry ? v.expiry.slice(0, 7) : '';
   monthMode(false);
   $('#item-title').textContent = it ? 'Modifica' : 'Aggiungi';
   $('#item-acts').hidden = $('#item-del').hidden = !it;
   $('#item-msg').textContent = msg; $('#item-msg').hidden = !msg;
-  $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
+  $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', 'Bagno', 'Ripostiglio', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
   $('#dlg-item').showModal();
 }
+for (const r of F.kind) r.onchange = kindHint;
 F.monthOnly.onchange = () => {
   const on = F.monthOnly.checked;
   if (on && F.expiry.value) F.month.value = F.expiry.value.slice(0, 7);
@@ -208,7 +211,7 @@ function openMenu() {
 }
 $('#f-prefs').onchange = () => {
   const pick = k => [...document.querySelectorAll(`[data-days=${k}] input:checked`)].map(i => Number(i.value));
-  save({ ...state, prefs: { food: pick('food'), med: pick('med'), hour: Number($('#f-prefs').elements.hour.value) } });
+  save({ ...state, prefs: { food: pick('food'), med: pick('med'), home: pick('home'), hour: Number($('#f-prefs').elements.hour.value) } });
 };
 function download(text, name, type) {
   const a = document.createElement('a');

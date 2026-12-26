@@ -23,7 +23,7 @@ button, label.btn { cursor: pointer; }
 
 .tools { display: grid; gap: 10px; margin: 12px 0 4px; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 3px; }
-.seg > * { flex: 1; margin: 0; }
+.seg > * { flex: 1 1 auto; margin: 0; }
 .seg button, .seg span { display: grid; place-items: center; min-height: 40px; border: 0; border-radius: 9px; background: none; font-weight: 600; font-size: 1rem; color: var(--muted); }
 .seg [aria-pressed=true], .seg input:checked + span { background: var(--main); color: var(--on-main); }
 .seg input { position: absolute; opacity: 0; width: 1px; min-height: 0; }
