@@ -44,10 +44,12 @@
     </div>
     <div class="seg" role="radiogroup" aria-label="Tipo">
       <label><input type="radio" name="kind" value="food" checked><span>Cibo</span></label>
-      <label><input type="radio" name="kind" value="med"><span>Farmaco</span></label>
+      <label><input type="radio" name="kind" value="med"><span>Farmaci</span></label>
       <label><input type="radio" name="kind" value="home"><span>Consumabili</span></label>
     </div>
-    <label>Nome<input name="name" required maxlength="120"></label>
+    <p class="note" id="kind-note" hidden></p>
+    <label>Nome<input name="name" list="names" required maxlength="120"></label>
+    <datalist id="names"></datalist>
     <div class="two">
       <label><span id="expiry-label">Scadenza</span><input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
       <label>Quantità<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
@@ -83,7 +85,7 @@
   <h2>Promemoria</h2>
   <form id="f-prefs">
     <fieldset><legend>Cibo: avvisami</legend><div class="days" data-days="food"></div></fieldset>
-    <fieldset><legend>Farmaci: avvisami</legend><div class="days" data-days="med"></div></fieldset>
+    <fieldset><legend>Farmaci e medicazione (se c'è una scadenza): avvisami</legend><div class="days" data-days="med"></div></fieldset>
     <fieldset><legend>Consumabili (se c'è una scadenza): avvisami</legend><div class="days" data-days="home"></div></fieldset>
     <label>Ora degli avvisi<select name="hour"></select></label>
   </form>
