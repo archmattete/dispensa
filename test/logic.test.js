@@ -45,7 +45,7 @@ test('backup: scarta le voci rotte, corregge i numeri', () => {
   assert.equal(L.clean({ ...base, qty: -4, expiry: 'boh' }).qty, 1);
   assert.equal(L.clean({ ...base, expiry: 'boh' }).expiry, null);
 });
-test('cose per la casa: categoria conservata, senza scadenza e con avvisi propri', () => {
+test('consumabili: categoria conservata, senza scadenza e con avvisi propri', () => {
   const pile = L.clean({ id: 'p', name: 'Batterie AA', kind: 'home', qty: 8 });
   assert.equal(pile.kind, 'home');
   assert.equal(L.group(pile), 'none');
