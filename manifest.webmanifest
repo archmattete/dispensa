@@ -1,7 +1,7 @@
 {
   "name": "Dispensa",
   "short_name": "Dispensa",
-  "description": "Scadenze di cibo e farmaci di casa.",
+  "description": "Scadenze di cibo e farmaci, e scorte per la casa.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

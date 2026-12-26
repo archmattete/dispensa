@@ -20,6 +20,10 @@ const Logic = (() => {
     return it.expiry || open;
   }
 
+  // food = cibo, med = farmaci, home = cose per la casa (di solito senza scadenza)
+  const KINDS = { food: { label: 'Cibo', icon: '🥫' }, med: { label: 'Farmaco', icon: '💊' }, home: { label: 'Casa', icon: '🧻' } };
+  const kindOf = k => Object.hasOwn(KINDS, k) ? k : 'food';
+
   const GROUPS = [
     ['expired', 'Scaduti'], ['week', 'Entro 7 giorni'], ['month', 'Entro 30 giorni'], ['later', 'Più avanti'], ['none', 'Senza scadenza'],
   ];
@@ -110,7 +114,7 @@ const Logic = (() => {
       const day = r.day.replace(/-/g, '');
       L.push('BEGIN:VEVENT', `UID:${it.id}-${r.n}@dispensa`, `DTSTAMP:${dts}`,
         `DTSTART:${day}T${pad(prefs.hour)}0000`, `DTEND:${day}T${pad(prefs.hour)}1500`,
-        `SUMMARY:${icsText(`${it.kind === 'med' ? '💊' : '🥫'} ${it.name}: ${w}`)}`,
+        `SUMMARY:${icsText(`${KINDS[it.kind].icon} ${it.name}: ${w}`)}`,
         `DESCRIPTION:${icsText([it.qty > 1 ? `Quantità: ${it.qty}` : '', it.place ? `Dove: ${it.place}` : '', it.note].filter(Boolean).join('\n'))}`,
         'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Dispensa', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT');
     }
@@ -123,12 +127,12 @@ const Logic = (() => {
     if (!x || typeof x.name !== 'string' || !x.name.trim() || !x.id) return null;
     const str = v => typeof v === 'string' ? v : '';
     return {
-      id: String(x.id), name: x.name.trim(), kind: x.kind === 'med' ? 'med' : 'food', place: str(x.place), code: str(x.code), note: str(x.note),
+      id: String(x.id), name: x.name.trim(), kind: kindOf(x.kind), place: str(x.place), code: str(x.code), note: str(x.note),
       qty: Math.max(1, Math.floor(Number(x.qty)) || 1), expiry: isDate(x.expiry) ? x.expiry : null, opened: isDate(x.opened) ? x.opened : null,
       afterOpen: Math.min(3650, Math.max(0, Math.floor(Number(x.afterOpen)) || 0)) || null,
     };
   }
 
-  return { today, addDays, diff, isDate, endOfMonth, due, GROUPS, group, when, open, take, parseGS1, reminders, ics, clean };
+  return { today, addDays, diff, isDate, endOfMonth, due, KINDS, GROUPS, group, when, open, take, parseGS1, reminders, ics, clean };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

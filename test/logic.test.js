@@ -45,3 +45,14 @@ test('backup: scarta le voci rotte, corregge i numeri', () => {
   assert.equal(L.clean({ ...base, qty: -4, expiry: 'boh' }).qty, 1);
   assert.equal(L.clean({ ...base, expiry: 'boh' }).expiry, null);
 });
+test('cose per la casa: categoria conservata, senza scadenza e con avvisi propri', () => {
+  const pile = L.clean({ id: 'p', name: 'Batterie AA', kind: 'home', qty: 8 });
+  assert.equal(pile.kind, 'home');
+  assert.equal(L.group(pile), 'none');
+  assert.equal(L.clean({ ...base, kind: 'toString' }).kind, 'food');
+  const now = new Date(2026, 11, 26, 10), p = { ...prefs, home: [30] };
+  assert.equal(L.ics([pile], p, now).count, 0);
+  const r = L.ics([{ ...pile, expiry: '2028-03-31' }], p, now);
+  assert.equal(r.count, 1);
+  assert.match(r.text, /🧻 Batterie AA: scade tra 30 giorni/);
+});
