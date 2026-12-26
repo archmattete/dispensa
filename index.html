@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dispensa</title>
-<meta name="description" content="Scadenze di cibo e farmaci, e scorte per la casa.">
+<meta name="description" content="Scadenze di cibo e farmaci, scorte e attrezzi per la casa.">
 <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -20,11 +20,12 @@
 </header>
 <main>
   <div class="tools">
-    <div class="seg" id="kinds" role="group" aria-label="Mostra">
+    <div class="seg wrap" id="kinds" role="group" aria-label="Mostra">
       <button data-kind="" aria-pressed="true">Tutto</button>
       <button data-kind="food" aria-pressed="false">Cibo</button>
       <button data-kind="med" aria-pressed="false">Farmaci</button>
       <button data-kind="home" aria-pressed="false">Consumabili</button>
+      <button data-kind="fix" aria-pressed="false">Manutenzione</button>
     </div>
     <input type="search" id="q" placeholder="Cerca nome o posto" aria-label="Cerca">
     <button class="btn" id="btn-ideas"></button>
@@ -42,10 +43,11 @@
       <button type="button" class="btn" data-act="open">Aperto oggi</button>
       <button type="button" class="btn" data-act="toss">Buttato</button>
     </div>
-    <div class="seg" role="radiogroup" aria-label="Tipo">
+    <div class="seg wrap pairs" role="radiogroup" aria-label="Tipo">
       <label><input type="radio" name="kind" value="food" checked><span>Cibo</span></label>
       <label><input type="radio" name="kind" value="med"><span>Farmaci</span></label>
       <label><input type="radio" name="kind" value="home"><span>Consumabili</span></label>
+      <label><input type="radio" name="kind" value="fix"><span>Manutenzione</span></label>
     </div>
     <p class="note" id="kind-note" hidden></p>
     <label>Nome<input name="name" list="names" required maxlength="120"></label>
@@ -87,6 +89,7 @@
     <fieldset><legend>Cibo: avvisami</legend><div class="days" data-days="food"></div></fieldset>
     <fieldset><legend>Farmaci e medicazione (se c'è una scadenza): avvisami</legend><div class="days" data-days="med"></div></fieldset>
     <fieldset><legend>Consumabili (se c'è una scadenza): avvisami</legend><div class="days" data-days="home"></div></fieldset>
+    <fieldset><legend>Manutenzione (se c'è una scadenza): avvisami</legend><div class="days" data-days="fix"></div></fieldset>
     <label>Ora degli avvisi<select name="hour"></select></label>
   </form>
   <button class="btn main wide" id="btn-ics">Metti gli avvisi nel calendario</button>

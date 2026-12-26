@@ -65,3 +65,12 @@ test('farmaci: cerotti e termometro senza scadenza, disinfettante con scadenza l
   assert.equal(L.group(dis, day), 'later');
   assert.equal(L.ics([term, dis], p, now).count, 1);
 });
+test('manutenzione: categoria conservata, attrezzi senza scadenza e colle con avviso', () => {
+  const now = new Date(2026, 11, 26, 10), p = { ...prefs, fix: [30] };
+  const tool = L.clean({ id: 'm', name: 'Martello', kind: 'fix' });
+  assert.equal(tool.kind, 'fix');
+  assert.equal(L.group(tool), 'none');
+  const r = L.ics([tool, L.clean({ id: 'c', name: 'Silicone', kind: 'fix', expiry: '2027-12-31' })], p, now);
+  assert.equal(r.count, 1);
+  assert.match(r.text, /🔧 Silicone: scade tra 30 giorni/);
+});

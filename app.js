@@ -7,10 +7,10 @@ const fmt = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'nume
 
 /* ---------- Dati (localStorage) ---------- */
 const KEY = 'dispensa';
-const PREFS = { food: [7, 1, 0], med: [30, 7, 0], home: [30], hour: 9 };
+const PREFS = { food: [7, 1, 0], med: [30, 7, 0], home: [30], fix: [30], hour: 9 };
 const cleanPrefs = p => {
   const days = k => Array.isArray(p?.[k]) ? p[k].filter(n => DAYS.some(d => d[0] === n)) : PREFS[k];
-  return { food: days('food'), med: days('med'), home: days('home'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
+  return { food: days('food'), med: days('med'), home: days('home'), fix: days('fix'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
 };
 const DAYS = [[30, '30 giorni prima'], [7, '7 giorni prima'], [3, '3 giorni prima'], [1, 'il giorno prima'], [0, 'il giorno stesso']];
 // log: { id, name, kind, code, place, afterOpen, qty, how: 'used' | 'tossed', date }
@@ -36,6 +36,7 @@ function save(next) {
 }
 
 /* ---------- Elenco ---------- */
+const usedWord = k => k === 'fix' ? 'Finito' : 'Usato';   // un attrezzo si usa senza consumarlo
 function render() {
   const q = $('#q').value.trim().toLowerCase();
   const now = Logic.today();
@@ -58,7 +59,7 @@ function row(x, now) {
   const info = [Logic.KINDS[x.kind].label, x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}"><span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
     ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
-    <button class="btn use" data-use="${esc(x.id)}" aria-label="Usato: ${esc(x.name)}">Usato</button></li>`;
+    <button class="btn use" data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)}: ${esc(x.name)}">${usedWord(x.kind)}</button></li>`;
 }
 
 /* ---------- Usato, buttato, aperto ---------- */
@@ -67,7 +68,7 @@ function finish(id, how) {
   if (!it) return;
   const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, place: it.place, afterOpen: it.afterOpen, qty: 1, how, date: Logic.today() };
   if (save({ ...state, items: Logic.take(state.items, id), log: [entry, ...state.log].slice(0, 2000) }))
-    toast(`${it.name}: ${how === 'used' ? 'usato' : 'buttato'}${it.qty > 1 ? `, ne restano ${it.qty - 1}` : ''}`, () => save(before));
+    toast(`${it.name}: ${how === 'used' ? usedWord(it.kind).toLowerCase() : 'buttato'}${it.qty > 1 ? `, ne restano ${it.qty - 1}` : ''}`, () => save(before));
 }
 function openToday(id) {
   const it = state.items.find(x => x.id === id), before = state;
@@ -78,13 +79,21 @@ function openToday(id) {
 /* ---------- Scheda ---------- */
 const F = $('#f-item').elements;
 function monthMode(on) { F.monthOnly.checked = on; F.expiry.hidden = on; F.month.hidden = !on; F.expiry.disabled = on; F.month.disabled = !on; }
-const MED_NAMES = ['Cerotti', 'Garze sterili', 'Bende', 'Cerotto a nastro', 'Cotone', 'Disinfettante', 'Acqua ossigenata', 'Soluzione fisiologica', 'Ghiaccio istantaneo', 'Guanti monouso', 'Mascherine', 'Termometro', 'Misuratore di pressione'];
+const NAMES = {
+  med: ['Cerotti', 'Garze sterili', 'Bende', 'Cerotto a nastro', 'Cotone', 'Disinfettante', 'Acqua ossigenata', 'Soluzione fisiologica', 'Ghiaccio istantaneo', 'Guanti monouso', 'Mascherine', 'Termometro', 'Misuratore di pressione'],
+  fix: ['Colla vinilica', 'Colla istantanea', 'Colla epossidica', 'Silicone', 'Stucco', 'Vernice', 'Nastro isolante', 'Nastro biadesivo', 'Feltrini', 'Viti', 'Tasselli', 'Chiodi', 'Carta vetrata', 'Lubrificante spray', 'Martello', 'Cacciavite', 'Pinza', 'Chiavi a brugola', 'Metro', 'Trapano', 'Punte da trapano'],
+};
+const KIND_NOTES = {
+  med: 'Medicinali, ma anche cerotti, garze, disinfettanti, termometro. Se non c\'è una scadenza, lascia vuoto.',
+  fix: 'Attrezzi, colle, feltrini, viti, vernici. Se non c\'è una scadenza, lascia vuoto.',
+};
 function kindHint() {
   const k = F.kind.value;
   $('#expiry-label').textContent = k === 'food' ? 'Scadenza' : 'Scadenza (se c\'è)';
-  $('#kind-note').textContent = k === 'med' ? 'Medicinali, ma anche cerotti, garze, disinfettanti, termometro. Se non c\'è una scadenza, lascia vuoto.' : '';
-  $('#kind-note').hidden = k !== 'med';
-  $('#names').innerHTML = k === 'med' ? MED_NAMES.map(n => `<option value="${n}">`).join('') : '';
+  $('#kind-note').textContent = KIND_NOTES[k] || '';
+  $('#kind-note').hidden = !KIND_NOTES[k];
+  $('[data-act=use]').textContent = usedWord(k);
+  $('#names').innerHTML = (NAMES[k] || []).map(n => `<option value="${n}">`).join('');
 }
 function openItem(it, preset = {}, msg = '') {
   editing = it?.id || null;
@@ -99,7 +108,7 @@ function openItem(it, preset = {}, msg = '') {
   $('#item-title').textContent = it ? 'Modifica' : 'Aggiungi';
   $('#item-acts').hidden = $('#item-del').hidden = !it;
   $('#item-msg').textContent = msg; $('#item-msg').hidden = !msg;
-  $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', 'Bagno', 'Ripostiglio', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
+  $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', 'Bagno', 'Ripostiglio', 'Cassetta degli attrezzi', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
   $('#dlg-item').showModal();
 }
 for (const r of F.kind) r.onchange = kindHint;
@@ -204,7 +213,7 @@ $('#ideas').onclick = e => {
 function openLog() {
   const month = Logic.today().slice(0, 7), n = how => state.log.filter(x => x.how === how && x.date.startsWith(month)).length;
   $('#log').innerHTML = state.log.length
-    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li><b>${esc(x.name)}</b><small>${x.how === 'used' ? 'Usato' : 'Buttato'} · ${fmt(x.date)}</small></li>`).join('')}</ul>`
+    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li><b>${esc(x.name)}</b><small>${x.how === 'used' ? usedWord(x.kind) : 'Buttato'} · ${fmt(x.date)}</small></li>`).join('')}</ul>`
     : '<p class="empty">Quando segni un prodotto come usato o buttato, lo ritrovi qui.</p>';
   $('#dlg-log').showModal();
 }
@@ -218,7 +227,7 @@ function openMenu() {
 }
 $('#f-prefs').onchange = () => {
   const pick = k => [...document.querySelectorAll(`[data-days=${k}] input:checked`)].map(i => Number(i.value));
-  save({ ...state, prefs: { food: pick('food'), med: pick('med'), home: pick('home'), hour: Number($('#f-prefs').elements.hour.value) } });
+  save({ ...state, prefs: { food: pick('food'), med: pick('med'), home: pick('home'), fix: pick('fix'), hour: Number($('#f-prefs').elements.hour.value) } });
 };
 function download(text, name, type) {
   const a = document.createElement('a');
