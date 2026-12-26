@@ -47,6 +47,9 @@ function render() {
   }).join('') || (state.items.length
     ? '<p class="empty">Nessun prodotto corrisponde alla ricerca.</p>'
     : '<p class="empty"><b>La dispensa è vuota</b>Aggiungi un prodotto a mano o leggi il codice sulla confezione. Qui vedrai per primo quello che scade prima.</p>');
+  const soon = Recipes.expiring(state.items, 7, now).length;
+  $('#btn-ideas').hidden = kind === 'med' || !state.items.some(x => x.kind === 'food');
+  $('#btn-ideas').textContent = soon ? `Ricette per ${soon} ${soon === 1 ? 'cibo' : 'cibi'} in scadenza` : 'Cibi in scadenza e ricette';
   const urgent = state.items.filter(x => ['expired', 'week'].includes(Logic.group(x, now))).length;
   (urgent ? navigator.setAppBadge?.(urgent) : navigator.clearAppBadge?.())?.catch(() => {});
 }
@@ -147,6 +150,45 @@ async function gotCode(raw) {
   $('#toast').hidden = true;
   if (!document.querySelector('dialog[open]')) openItem(null, preset, msg);
 }
+
+/* ---------- Cibi in scadenza e ricette ---------- */
+let ideaDays = 7, ideaFood = null, ideaAll = false;
+function renderIdeas() {
+  const now = Logic.today(), foods = Recipes.expiring(state.items, ideaDays, now), old = Recipes.expired(state.items, now);
+  if (!foods.some(x => x.id === ideaFood)) ideaFood = null;
+  for (const b of $('#idea-days').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === ideaDays);
+  const warn = old.length ? `<p class="note"><b>${old.length === 1 ? 'Scaduto, escluso' : 'Scaduti, esclusi'} dalle ricette:</b> ${esc(old.map(x => x.name).join(', '))}. Se sulla confezione c'è «da consumare entro», il prodotto non va mangiato. Con «preferibilmente entro» può essere ancora buono: controllalo prima.</p>` : '';
+  if (!foods.length) {
+    $('#ideas').innerHTML = `<p class="empty"><b>Niente in scadenza</b>Nessun cibo scade entro ${ideaDays} giorni.</p>${warn}`;
+    return;
+  }
+  const chip = (id, name, w) => `<button class="chip" data-food="${esc(id)}" aria-pressed="${(ideaFood || '') === id}"><b>${esc(name)}</b>${w ? `<small>${w}</small>` : ''}</button>`;
+  const recipes = Recipes.ideas(state.items, ideaDays, now, ideaFood), shown = ideaAll ? recipes : recipes.slice(0, 6);
+  $('#ideas').innerHTML = `<div class="chips" role="group" aria-label="Scegli un cibo">${foods.length > 1 ? chip('', 'Tutti', `${foods.length} cibi`) : ''}${foods.map(x => chip(foods.length > 1 ? x.id : '', x.name, Logic.when(x, now))).join('')}</div>
+    ${shown.length ? `<h3>Ricette</h3>${shown.map(recipe).join('')}` : ''}
+    ${recipes.length > shown.length ? `<button class="btn wide" data-more>Mostra altre ${recipes.length - shown.length}</button>` : ''}
+    <h3>Altri utilizzi</h3><ul class="tips">${foods.filter(x => !ideaFood || x.id === ideaFood).map(tipRow).join('')}</ul>${warn}`;
+}
+function recipe(r) {
+  const li = s => s.item ? `<li><b>${esc(s.item.name)}</b>${s.soon ? ' <em>in scadenza</em>' : ''}<small>${s.dose}</small></li>` : `<li class="miss">Manca: ${s.dose}</li>`;
+  const names = r.slots.filter(s => s.soon).map(s => s.item.name).join(', ');
+  return `<details><summary><b>${r.name}</b><small>${r.min} min · ${r.missing ? `${r.missing === 1 ? 'manca 1 ingrediente' : `mancano ${r.missing} ingredienti`}` : 'hai gli ingredienti principali'}</small><small>Usa: ${esc(names)}</small></summary>
+    <ul>${r.slots.map(li).join('')}<li>In più: ${r.base}</li></ul><ol>${r.how.map(h => `<li>${h}</li>`).join('')}</ol></details>`;
+}
+function tipRow(x) {
+  const t = Recipes.tip(x);
+  return `<li><b>${esc(x.name)}</b><p>${t ? `${t.use}${t.freeze ? ` ${t.freeze}` : ''}` : 'Non ho idee pronte per questo prodotto.'}</p><a href="${esc(Recipes.searchUrl(x))}" target="_blank" rel="noopener noreferrer">Cerca ricette online</a></li>`;
+}
+$('#btn-ideas').onclick = () => { ideaFood = null; ideaAll = false; renderIdeas(); $('#dlg-ideas').showModal(); $('#dlg-ideas').scrollTop = 0; };
+$('#idea-days').onclick = e => { if (e.target.dataset.n) { ideaDays = Number(e.target.dataset.n); ideaAll = false; renderIdeas(); } };
+$('#ideas').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('more' in b.dataset) ideaAll = true;
+  else { ideaFood = b.dataset.food || null; ideaAll = false; }
+  renderIdeas();
+  if (!ideaAll) [...document.querySelectorAll('.chip')].find(c => c.dataset.food === (ideaFood || ''))?.focus();
+};
 
 /* ---------- Storico ---------- */
 function openLog() {
