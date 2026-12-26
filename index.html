@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dispensa</title>
+<meta name="description" content="Scadenze di cibo e farmaci di casa.">
+<meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101a17" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Dispensa</h1>
+  <button class="plain" id="btn-log">Storico</button>
+  <button class="plain" id="btn-menu">Opzioni</button>
+</header>
+<main>
+  <div class="tools">
+    <div class="seg" id="kinds" role="group" aria-label="Mostra">
+      <button data-kind="" aria-pressed="true">Tutto</button>
+      <button data-kind="food" aria-pressed="false">Cibo</button>
+      <button data-kind="med" aria-pressed="false">Farmaci</button>
+    </div>
+    <input type="search" id="q" placeholder="Cerca nome o posto" aria-label="Cerca">
+  </div>
+  <div id="list"></div>
+</main>
+<div class="addbar"><button class="btn" id="btn-scan">Leggi codice</button><button class="btn main" id="btn-add">Aggiungi</button></div>
+
+<dialog id="dlg-item">
+  <form id="f-item" method="dialog" autocomplete="off">
+    <h2 id="item-title">Aggiungi</h2>
+    <p class="note" id="item-msg" hidden></p>
+    <div id="item-acts" class="acts" hidden>
+      <button type="button" class="btn" data-act="use">Usato</button>
+      <button type="button" class="btn" data-act="open">Aperto oggi</button>
+      <button type="button" class="btn" data-act="toss">Buttato</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Tipo">
+      <label><input type="radio" name="kind" value="food" checked><span>Cibo</span></label>
+      <label><input type="radio" name="kind" value="med"><span>Farmaco</span></label>
+    </div>
+    <label>Nome<input name="name" required maxlength="120"></label>
+    <div class="two">
+      <label>Scadenza<input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
+      <label>Quantità<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
+    </div>
+    <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
+    <label>Dove si trova<input name="place" list="places" maxlength="60" placeholder="Frigo, freezer, armadietto…"></label>
+    <datalist id="places"></datalist>
+    <div class="two">
+      <label>Aperto il<input name="opened" type="date"></label>
+      <label>Da aperto dura (giorni)<input name="afterOpen" type="number" min="1" max="3650" step="1" inputmode="numeric"></label>
+    </div>
+    <label>Note<textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <div class="foot">
+      <button type="button" class="plain danger" id="item-del" hidden>Elimina</button>
+      <button type="button" class="btn" data-close>Annulla</button>
+      <button class="btn main">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-log"><h2>Storico</h2><div id="log"></div><div class="foot"><button class="btn" data-close>Chiudi</button></div></dialog>
+
+<dialog id="dlg-menu">
+  <h2>Promemoria</h2>
+  <form id="f-prefs">
+    <fieldset><legend>Cibo: avvisami</legend><div class="days" data-days="food"></div></fieldset>
+    <fieldset><legend>Farmaci: avvisami</legend><div class="days" data-days="med"></div></fieldset>
+    <label>Ora degli avvisi<select name="hour"></select></label>
+  </form>
+  <button class="btn main wide" id="btn-ics">Metti gli avvisi nel calendario</button>
+  <p class="note">Crea un file da aprire con il calendario del telefono: sarà lui ad avvisarti, anche ad app chiusa. Rifallo quando aggiungi prodotti. Gli avvisi già importati di prodotti finiti vanno tolti a mano dal calendario.</p>
+  <h2>I tuoi dati</h2>
+  <p class="note">Restano solo su questo dispositivo. Salva ogni tanto una copia.</p>
+  <div class="acts"><button class="btn" id="btn-export">Salva copia</button><label class="btn">Ripristina copia<input type="file" id="import" accept=".json,application/json" class="vh"></label></div>
+  <div class="foot"><button class="btn" data-close>Chiudi</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button class="plain" hidden>Annulla</button></div>
+<script src="logic.js"></script>
+<script src="barcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+const test = require('node:test'), assert = require('node:assert');
+const L = require('../logic.js');
+const base = { id: 'a', name: 'Latte', kind: 'food', qty: 1, expiry: '2027-01-10' };
+const prefs = { food: [7, 1, 0], med: [30, 7, 0], hour: 9 };
+
+test('da aperto vale la data più vicina', () => {
+  assert.equal(L.due({ ...base, opened: '2027-01-01', afterOpen: 3 }), '2027-01-04');
+  assert.equal(L.due({ ...base, opened: '2027-01-09', afterOpen: 30 }), '2027-01-10');
+  assert.equal(L.due({ ...base, expiry: null }), null);
+});
+test('fine mese, anche bisestile', () => {
+  assert.equal(L.endOfMonth('2028-02'), '2028-02-29');
+  assert.equal(L.endOfMonth('2027-12'), '2027-12-31');
+  assert.equal(L.isDate('2027-02-30'), false);
+});
+test('gruppi: nel giorno di scadenza non è ancora scaduto', () => {
+  assert.equal(L.group(base, '2027-01-10'), 'week');
+  assert.equal(L.group(base, '2027-01-11'), 'expired');
+  assert.equal(L.group(base, '2027-01-02'), 'month');
+  assert.equal(L.when(base, '2027-01-09'), 'domani');
+});
+test('aprire una di tre confezioni la separa', () => {
+  const r = L.open([{ ...base, qty: 3 }], 'a', 'b', '2027-01-01');
+  assert.deepEqual(r.map(x => [x.id, x.qty, x.opened]), [['a', 2, undefined], ['b', 1, '2027-01-01']]);
+});
+test('usare scala la quantità e toglie a zero', () => {
+  assert.equal(L.take([{ ...base, qty: 2 }], 'a')[0].qty, 1);
+  assert.equal(L.take([base], 'a').length, 0);
+});
+test('DataMatrix dei farmaci', () => {
+  assert.deepEqual(L.parseGS1('0108012345678901' + '17280200' + '10AB12\x1d21XYZ'), { code: '8012345678901', expiry: '2028-02-29', lot: 'AB12' });
+  assert.deepEqual(L.parseGS1(']d2010801234567890121S1\x1d1728063010L'), { code: '8012345678901', expiry: '2028-06-30', lot: 'L' });
+  assert.equal(L.parseGS1('8012345678901'), null);
+});
+test('calendario: salta gli avvisi passati e rispetta il formato', () => {
+  const now = new Date(2027, 0, 5, 12);
+  const { text, count } = L.ics([{ ...base, name: 'Latte, intero; ' + 'è'.repeat(80) }], prefs, now);
+  assert.equal(count, 2);
+  assert.match(text, /DTSTART:20270109T090000\r\n/);
+  assert.match(text, /Latte\\, intero\\;/);
+  for (const l of text.split('\r\n')) assert.ok(Buffer.byteLength(l) <= 75);
+});
+test('backup: scarta le voci rotte, corregge i numeri', () => {
+  assert.equal(L.clean({ id: 1 }), null);
+  assert.equal(L.clean({ ...base, qty: -4, expiry: 'boh' }).qty, 1);
+  assert.equal(L.clean({ ...base, expiry: 'boh' }).expiry, null);
+});

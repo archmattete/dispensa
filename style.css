@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f3f7f5; --card: #fff; --ink: #14241f; --muted: #566a63; --line: #d5e0db;
+  --main: #17614c; --on-main: #fff; --bad: #b3261e; --warn: #8a5200;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101a17; --card: #192622; --ink: #e8f1ed; --muted: #9db1aa; --line: #2d3d37; --main: #7fd1b5; --on-main: #08241b; --bad: #ff9a91; --warn: #f0b860; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+header, main { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+header { display: flex; align-items: center; gap: 4px; padding-top: calc(14px + env(safe-area-inset-top)); }
+h1 { font-size: 1.7rem; margin: 0 auto 0 0; letter-spacing: -.02em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, label.btn { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 600; }
+.btn.main { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.btn.wide { width: 100%; }
+.plain { min-height: 44px; padding: 8px 10px; border: 0; background: none; color: var(--main); font-weight: 600; }
+.plain.danger { color: var(--bad); margin-right: auto; padding-left: 0; }
+
+.tools { display: grid; gap: 10px; margin: 12px 0 4px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 3px; }
+.seg > * { flex: 1; margin: 0; }
+.seg button, .seg span { display: grid; place-items: center; min-height: 40px; border: 0; border-radius: 9px; background: none; font-weight: 600; font-size: 1rem; color: var(--muted); }
+.seg [aria-pressed=true], .seg input:checked + span { background: var(--main); color: var(--on-main); }
+.seg input { position: absolute; opacity: 0; width: 1px; min-height: 0; }
+.seg input:focus-visible + span { outline: 3px solid var(--main); outline-offset: 2px; }
+
+section h2 { font-size: 1rem; margin: 22px 0 8px; } section h2 span { color: var(--muted); font-weight: 400; }
+.expired h2, .expired .when b { color: var(--bad); } .week h2, .week .when b { color: var(--warn); }
+ul { list-style: none; margin: 0; padding: 0; }
+section ul { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+section li { display: flex; align-items: center; padding-right: 10px; } li + li { border-top: 1px solid var(--line); }
+.item { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px 10px 12px 14px; border: 0; background: none; text-align: left; }
+.what { flex: 1; min-width: 0; } .what b { overflow-wrap: anywhere; }
+.when { text-align: right; white-space: nowrap; }
+small { display: block; color: var(--muted); font-size: .84rem; }
+.use { padding: 6px 12px; font-size: .9rem; }
+.empty { text-align: center; color: var(--muted); padding: 48px 20px; } .empty b { display: block; color: var(--ink); font-size: 1.15rem; margin-bottom: 6px; }
+.addbar { position: fixed; inset: auto 0 0; display: flex; gap: 10px; max-width: 680px; margin: 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+.addbar .btn { flex: 1; min-height: 50px; }
+
+dialog { width: min(100% - 20px, 520px); max-height: calc(100dvh - 24px); overflow: auto; border: 0; border-radius: 18px; padding: 18px; background: var(--bg); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin: 0 0 12px; font-size: 1.25rem; } dialog .note + h2 { margin-top: 24px; }
+form { display: grid; gap: 14px; } label { display: block; font-size: .9rem; font-weight: 600; min-width: 0; }
+label.btn { display: inline-flex; font-size: 1rem; }
+input, select, textarea { width: 100%; min-height: 46px; margin-top: 4px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 16px; font-weight: 400; }
+.tools input { margin: 0; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 400; }
+.check input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--main); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 600; font-size: .9rem; padding: 0; }
+.days { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts .btn { flex: 1; padding: 8px 10px; }
+.foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.note { margin: 8px 0; color: var(--muted); font-size: .9rem; }
+#btn-ics { margin-top: 14px; } #log li { padding: 10px 0; } .sum { margin: 0 0 8px; }
+.vh { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; } label.btn:focus-within { outline: 3px solid var(--main); outline-offset: 2px; }
+#toast { position: fixed; z-index: 5; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); }
+#toast button { color: inherit; text-decoration: underline; }
+
+/* Lettore di codici (barcode.js) */
+dialog.bc-dlg { width: 100%; max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border-radius: 0; background: #000; }
+dialog.bc-dlg[open] { display: flex; flex-direction: column; }
+.bc-wrap { position: relative; flex: 1; overflow: hidden; } .bc-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc-frame { position: absolute; inset: 0; display: grid; place-items: center; } .bc-frame i { width: 82%; height: 34%; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); }
+.bc-bar { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); } .bc-bar p { margin: 0 0 10px; text-align: center; }
+.bc-acts { display: flex; gap: 8px; } .bc-acts .btn { flex: 1; padding: 8px; }

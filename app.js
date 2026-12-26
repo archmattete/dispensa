@@ -1,0 +1,233 @@
+'use strict';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const fmt = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/* ---------- Dati (localStorage) ---------- */
+const KEY = 'dispensa';
+const PREFS = { food: [7, 1, 0], med: [30, 7, 0], hour: 9 };
+const cleanPrefs = p => {
+  const days = k => Array.isArray(p?.[k]) ? p[k].filter(n => DAYS.some(d => d[0] === n)) : PREFS[k];
+  return { food: days('food'), med: days('med'), hour: Number.isInteger(p?.hour) && p.hour >= 6 && p.hour <= 22 ? p.hour : PREFS.hour };
+};
+const DAYS = [[30, '30 giorni prima'], [7, '7 giorni prima'], [3, '3 giorni prima'], [1, 'il giorno prima'], [0, 'il giorno stesso']];
+// log: { id, name, kind, code, qty, how: 'used' | 'tossed', date }
+const cleanState = s => ({
+  items: (Array.isArray(s?.items) ? s.items : []).map(Logic.clean).filter(Boolean),
+  log: (Array.isArray(s?.log) ? s.log : []).filter(x => x && typeof x.name === 'string' && Logic.isDate(x.date) && ['used', 'tossed'].includes(x.how)),
+  prefs: cleanPrefs(s?.prefs),
+});
+function read() {
+  const raw = localStorage.getItem(KEY);
+  try { return cleanState(raw ? JSON.parse(raw) : {}); }
+  catch { localStorage.setItem(KEY + ':rotto', raw); return cleanState({}); }   // non si perde: resta da parte
+}
+let state = read();
+let kind = '', editing = null, scanned = '';
+
+function save(next) {
+  try { localStorage.setItem(KEY, JSON.stringify(next)); }
+  catch { toast('Non salvato: memoria del browser piena o bloccata'); return false; }
+  state = next;
+  render();
+  return true;
+}
+
+/* ---------- Elenco ---------- */
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const now = Logic.today();
+  const shown = state.items.filter(x => (!kind || x.kind === kind) && (!q || `${x.name} ${x.place} ${x.note}`.toLowerCase().includes(q)))
+    .sort((a, b) => (Logic.due(a) || '9999').localeCompare(Logic.due(b) || '9999') || a.name.localeCompare(b.name, 'it'));
+  $('#list').innerHTML = Logic.GROUPS.map(([g, title]) => {
+    const l = shown.filter(x => Logic.group(x, now) === g);
+    return l.length ? `<section class="${g}"><h2>${title} <span>${l.length}</span></h2><ul>${l.map(x => row(x, now)).join('')}</ul></section>` : '';
+  }).join('') || (state.items.length
+    ? '<p class="empty">Nessun prodotto corrisponde alla ricerca.</p>'
+    : '<p class="empty"><b>La dispensa è vuota</b>Aggiungi un prodotto a mano o leggi il codice sulla confezione. Qui vedrai per primo quello che scade prima.</p>');
+  const urgent = state.items.filter(x => ['expired', 'week'].includes(Logic.group(x, now))).length;
+  (urgent ? navigator.setAppBadge?.(urgent) : navigator.clearAppBadge?.())?.catch(() => {});
+}
+function row(x, now) {
+  const d = Logic.due(x);
+  const info = [x.kind === 'med' ? 'Farmaco' : 'Cibo', x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
+  return `<li><button class="item" data-edit="${esc(x.id)}"><span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
+    ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
+    <button class="btn use" data-use="${esc(x.id)}" aria-label="Usato: ${esc(x.name)}">Usato</button></li>`;
+}
+
+/* ---------- Usato, buttato, aperto ---------- */
+function finish(id, how) {
+  const it = state.items.find(x => x.id === id), before = state;
+  if (!it) return;
+  const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, qty: 1, how, date: Logic.today() };
+  if (save({ ...state, items: Logic.take(state.items, id), log: [entry, ...state.log].slice(0, 2000) }))
+    toast(`${it.name}: ${how === 'used' ? 'usato' : 'buttato'}${it.qty > 1 ? `, ne restano ${it.qty - 1}` : ''}`, () => save(before));
+}
+function openToday(id) {
+  const it = state.items.find(x => x.id === id), before = state;
+  if (save({ ...state, items: Logic.open(state.items, id, uid()) }))
+    toast(`${it.name}: aperto oggi${it.afterOpen ? '' : '. Indica quanti giorni dura da aperto per aggiornare la scadenza'}`, () => save(before));
+}
+
+/* ---------- Scheda ---------- */
+const F = $('#f-item').elements;
+function monthMode(on) { F.monthOnly.checked = on; F.expiry.hidden = on; F.month.hidden = !on; F.expiry.disabled = on; F.month.disabled = !on; }
+function openItem(it, preset = {}, msg = '') {
+  editing = it?.id || null;
+  const v = { kind: kind || 'food', qty: 1, ...preset, ...it };
+  scanned = v.code || '';
+  $('#f-item').reset();
+  F.kind.value = v.kind;
+  for (const k of ['name', 'expiry', 'qty', 'place', 'opened', 'afterOpen', 'note']) F[k].value = v[k] ?? '';
+  F.month.value = v.expiry ? v.expiry.slice(0, 7) : '';
+  monthMode(false);
+  $('#item-title').textContent = it ? 'Modifica' : 'Aggiungi';
+  $('#item-acts').hidden = $('#item-del').hidden = !it;
+  $('#item-msg').textContent = msg; $('#item-msg').hidden = !msg;
+  $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
+  $('#dlg-item').showModal();
+}
+F.monthOnly.onchange = () => {
+  const on = F.monthOnly.checked;
+  if (on && F.expiry.value) F.month.value = F.expiry.value.slice(0, 7);
+  if (!on && /^\d{4}-\d\d$/.test(F.month.value)) F.expiry.value = Logic.endOfMonth(F.month.value);
+  monthMode(on);
+};
+$('#f-item').onsubmit = e => {
+  e.preventDefault();
+  const name = F.name.value.trim();
+  if (!name) { F.name.value = ''; F.name.reportValidity(); return; }
+  const expiry = F.monthOnly.checked ? (F.month.value ? Logic.endOfMonth(F.month.value) : null) : F.expiry.value;
+  const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned });
+  if (save({ ...state, items: editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it] })) {
+    $('#dlg-item').close();
+    toast(editing ? 'Modifiche salvate' : `${it.name} aggiunto`);
+    navigator.storage?.persist?.().catch(() => {});
+  }
+};
+$('#item-acts').onclick = e => {
+  const a = e.target.dataset.act;
+  if (!a) return;
+  $('#dlg-item').close();
+  if (a === 'open') openToday(editing); else finish(editing, a === 'use' ? 'used' : 'tossed');
+};
+$('#item-del').onclick = () => {
+  const before = state, it = state.items.find(x => x.id === editing);
+  $('#dlg-item').close();
+  if (save({ ...state, items: state.items.filter(x => x.id !== editing) })) toast(`${it.name} eliminato`, () => save(before));
+};
+
+/* ---------- Lettura del codice ----------
+   Prima si guarda tra i prodotti già inseriti, poi (solo per il cibo) su Open Food Facts. */
+async function lookupFood(code) {
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,product_name_it,brands`, { signal: AbortSignal.timeout(8000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const p = (await r.json()).product;
+  const name = p?.product_name_it || p?.product_name;
+  return name ? [name, p.brands?.split(',')[0].trim()].filter(Boolean).join(' · ').slice(0, 120) : null;
+}
+async function gotCode(raw) {
+  const gs = Logic.parseGS1(raw), code = gs?.code || raw;
+  const preset = { code, expiry: gs?.expiry, note: gs?.lot ? `Lotto ${gs.lot}` : '' };
+  if (gs) preset.kind = 'med';
+  const known = [...state.items].reverse().find(x => x.code === code) || state.log.find(x => x.code === code);
+  if (known) return openItem(null, { ...preset, name: known.name, kind: known.kind, place: known.place, afterOpen: known.afterOpen }, 'Prodotto già inserito in passato: controlla la scadenza.');
+  if (gs) return openItem(null, preset, `${gs.expiry ? 'Scadenza letta dalla confezione. ' : ''}Scrivi il nome del farmaco: la prossima volta lo ricorderò.`);
+  if (!Barcode.validEAN(code)) return openItem(null, preset, 'Codice letto. Scrivi il nome: la prossima volta lo ricorderò.');
+  toast('Cerco il prodotto…');
+  let msg = 'Prodotto trovato su Open Food Facts: aggiungi la scadenza.';
+  try {
+    preset.name = await lookupFood(code);
+    if (!preset.name) msg = 'Prodotto non trovato. Scrivi il nome: la prossima volta lo ricorderò.';
+  } catch { msg = 'Ricerca non riuscita (sei offline?). Scrivi il nome: la prossima volta lo ricorderò.'; }
+  $('#toast').hidden = true;
+  if (!document.querySelector('dialog[open]')) openItem(null, preset, msg);
+}
+
+/* ---------- Storico ---------- */
+function openLog() {
+  const month = Logic.today().slice(0, 7), n = how => state.log.filter(x => x.how === how && x.date.startsWith(month)).length;
+  $('#log').innerHTML = state.log.length
+    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li><b>${esc(x.name)}</b><small>${x.how === 'used' ? 'Usato' : 'Buttato'} · ${fmt(x.date)}</small></li>`).join('')}</ul>`
+    : '<p class="empty">Quando segni un prodotto come usato o buttato, lo ritrovi qui.</p>';
+  $('#dlg-log').showModal();
+}
+
+/* ---------- Opzioni ---------- */
+function openMenu() {
+  for (const box of document.querySelectorAll('[data-days]'))
+    box.innerHTML = DAYS.map(([d, t]) => `<label class="check"><input type="checkbox" value="${d}"${state.prefs[box.dataset.days].includes(d) ? ' checked' : ''}> ${t}</label>`).join('');
+  $('#f-prefs').elements.hour.innerHTML = Array.from({ length: 17 }, (_, i) => i + 6).map(h => `<option value="${h}"${h === state.prefs.hour ? ' selected' : ''}>${h}:00</option>`).join('');
+  $('#dlg-menu').showModal();
+}
+$('#f-prefs').onchange = () => {
+  const pick = k => [...document.querySelectorAll(`[data-days=${k}] input:checked`)].map(i => Number(i.value));
+  save({ ...state, prefs: { food: pick('food'), med: pick('med'), hour: Number($('#f-prefs').elements.hour.value) } });
+};
+function download(text, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('#btn-ics').onclick = () => {
+  const { text, count } = Logic.ics(state.items, state.prefs);
+  if (!count) { toast('Nessun avviso futuro da creare'); return; }
+  download(text, 'dispensa.ics', 'text/calendar');
+  toast(`${count} ${count === 1 ? 'avviso pronto' : 'avvisi pronti'}: apri il file con il calendario`);
+};
+$('#btn-export').onclick = () => download(JSON.stringify(state, null, 1), `dispensa-${Logic.today()}.json`, 'application/json');
+$('#import').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { /* sotto */ }
+  if (!Array.isArray(data?.items)) { toast('Questo file non è una copia di Dispensa'); return; }
+  const next = cleanState(data), before = state;
+  if (!confirm(`La copia contiene ${next.items.length} prodotti e sostituisce i ${state.items.length} attuali. Continuare?`)) return;
+  if (save(next)) { $('#dlg-menu').close(); toast('Copia ripristinata', () => save(before)); }
+};
+
+/* ---------- Avvisi a schermo ---------- */
+let toastT;
+function toast(text, undo) {
+  const t = $('#toast'), b = t.querySelector('button');
+  // dentro la finestra aperta, altrimenti resterebbe coperto
+  (document.querySelector('dialog[open]') || document.body).append(t);
+  t.querySelector('span').textContent = text;
+  b.hidden = !undo;
+  b.onclick = () => { t.hidden = true; undo(); };
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 4000);
+}
+
+/* ---------- Comandi ---------- */
+$('#btn-add').onclick = () => openItem(null);
+$('#btn-scan').onclick = async () => { const c = await Barcode.scan(); if (c) gotCode(c); };
+$('#btn-log').onclick = openLog;
+$('#btn-menu').onclick = openMenu;
+$('#q').oninput = render;
+$('#kinds').onclick = e => {
+  if (!('kind' in e.target.dataset)) return;
+  kind = e.target.dataset.kind;
+  for (const b of $('#kinds').children) b.setAttribute('aria-pressed', b === e.target);
+  render();
+};
+$('#list').onclick = e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.use) finish(b.dataset.use, 'used');
+  else if (b?.dataset.edit) openItem(state.items.find(x => x.id === b.dataset.edit));
+};
+document.addEventListener('click', e => { if (e.target.matches('[data-close]')) e.target.closest('dialog').close(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });          // il giorno può essere cambiato
+window.addEventListener('storage', e => { if (e.key === KEY) { state = read(); render(); } });     // altra scheda aperta
+
+render();
+navigator.serviceWorker?.register('sw.js').catch(() => {});
