@@ -27,6 +27,7 @@ button, label.btn { cursor: pointer; }
 .seg button, .seg span { display: grid; place-items: center; min-height: 40px; border: 0; border-radius: 9px; background: none; font-weight: 600; font-size: 1rem; color: var(--muted); }
 .seg [aria-pressed=true], .seg input:checked + span { background: var(--main); color: var(--on-main); }
 .seg input { position: absolute; opacity: 0; width: 1px; min-height: 0; }
+.seg.wrap { flex-wrap: wrap; } .seg.pairs > * { flex-basis: 50%; } @media (max-width: 560px) { #kinds > * { flex-basis: 30%; } }
 .seg input:focus-visible + span { outline: 3px solid var(--main); outline-offset: 2px; }
 
 section h2 { font-size: 1rem; margin: 22px 0 8px; } section h2 span { color: var(--muted); font-weight: 400; }

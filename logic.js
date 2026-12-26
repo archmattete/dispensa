@@ -20,8 +20,9 @@ const Logic = (() => {
     return it.expiry || open;
   }
 
-  // food = cibo, med = farmaci e materiale da medicazione (cerotti, disinfettanti, termometro), home = consumabili per la casa (di solito senza scadenza)
-  const KINDS = { food: { label: 'Cibo', icon: '🥫' }, med: { label: 'Farmaci', icon: '💊' }, home: { label: 'Consumabili', icon: '🧻' } };
+  // food = cibo, med = farmaci e materiale da medicazione (cerotti, disinfettanti, termometro), home = consumabili per la casa,
+  // fix = manutenzione (attrezzi, colle, feltrini); home e fix di solito sono senza scadenza
+  const KINDS = { food: { label: 'Cibo', icon: '🥫' }, med: { label: 'Farmaci', icon: '💊' }, home: { label: 'Consumabili', icon: '🧻' }, fix: { label: 'Manutenzione', icon: '🔧' } };
   const kindOf = k => Object.hasOwn(KINDS, k) ? k : 'food';
 
   const GROUPS = [

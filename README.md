@@ -1,6 +1,6 @@
 # Dispensa
 
-App personale per le scadenze di cibo e farmaci (compresi cerotti, garze, disinfettanti e termometro) e per le scorte di casa (batterie, detersivi, carta igienica): cosa scade prima, cosa è aperto, cosa è stato usato o buttato.
+App personale per le scadenze di cibo e farmaci (compresi cerotti, garze, disinfettanti e termometro), per le scorte di casa (batterie, detersivi, carta igienica) e per la manutenzione (attrezzi, colle, feltrini): cosa scade prima, cosa è aperto, cosa è stato usato o buttato.
 
 - **Nessun server:** i dati restano nel browser del dispositivo (con copia e ripristino da file).
 - **Codici:** legge i codici a barre (nome da Open Food Facts) e il DataMatrix dei farmaci, che contiene anche la scadenza.
