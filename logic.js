@@ -46,15 +46,27 @@ const Logic = (() => {
     return n < 0 ? `da ${t}` : `tra ${t}`;
   }
 
-  // Apre una confezione: se ce ne sono altre uguali, quella aperta diventa una voce a parte
-  function open(items, id, newId, now = today()) {
+  // Apre una confezione: se ce ne sono altre uguali, quella aperta diventa una voce a parte.
+  // Con all = true il numero indica i pezzi di una sola confezione (6 uova): si apre tutta e il numero resta
+  function open(items, id, newId, now = today(), all = false) {
     const it = items.find(x => x.id === id);
     if (!it) return items;
-    if (it.qty <= 1) return items.map(x => x.id === id ? { ...x, opened: now } : x);
+    if (all || it.qty <= 1) return items.map(x => x.id === id ? { ...x, opened: now } : x);
     return items.flatMap(x => x.id === id ? [{ ...x, qty: x.qty - 1 }, { ...x, id: newId, qty: 1, opened: now }] : [x]);
   }
   function take(items, id, n = 1) {
     return items.flatMap(x => x.id !== id ? [x] : x.qty - n > 0 ? [{ ...x, qty: x.qty - n }] : []);
+  }
+
+  const MAX_QTY = 999;
+  const add = (items, id) => items.map(x => x.id === id ? { ...x, qty: Math.min(MAX_QTY, x.qty + 1) } : x);
+
+  // Storico: pezzi uguali segnati di seguito nello stesso giorno fanno una riga sola, con il numero
+  const count = x => Math.max(1, Math.floor(Number(x.qty)) || 1);
+  function record(log, entry) {
+    const [last, ...rest] = log;
+    const same = last && ['name', 'kind', 'code', 'place', 'afterOpen', 'how', 'date'].every(k => last[k] === entry[k]);
+    return same ? [{ ...last, qty: count(last) + count(entry) }, ...rest] : [entry, ...log];
   }
 
   /* DataMatrix delle confezioni di farmaci (GS1): 01 = codice prodotto, 17 = scadenza AAMMGG, 10 = lotto */
@@ -134,6 +146,6 @@ const Logic = (() => {
     };
   }
 
-  return { today, addDays, diff, isDate, endOfMonth, due, KINDS, GROUPS, group, when, open, take, parseGS1, reminders, ics, clean };
+  return { today, addDays, diff, isDate, endOfMonth, due, KINDS, GROUPS, group, when, open, take, add, MAX_QTY, count, record, parseGS1, reminders, ics, clean };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
