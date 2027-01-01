@@ -95,6 +95,9 @@ details ul { padding-bottom: 6px; border-bottom: 1px solid var(--line); } detail
 #photo { display: block; max-width: 100%; max-height: 58dvh; border-radius: 12px; cursor: crosshair; touch-action: manipulation; }
 #photo-marks { position: absolute; inset: 0; pointer-events: none; }
 #photo-marks i { position: absolute; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid #fff; border-radius: 50%; background: #17614c; color: #fff; font: 700 .85rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+#photo-types { margin: 0 0 10px; } #photo-box { margin-top: 12px; }
+.chip i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border: 2px solid #fff; border-radius: 50%; }
+#dlg-photo [data-t="1"] { background: #1d4ed8; } #dlg-photo [data-t="2"] { background: #7e22ce; } #dlg-photo [data-t="3"] { background: #9f1239; } #dlg-photo [data-t="4"] { background: #3f3f46; } #dlg-photo .chip i[data-t="0"] { background: #17614c; }
 #photo-sum { margin: 10px 0 0; text-align: center; }
 .btn:disabled, .plain:disabled { opacity: .45; cursor: default; }
 

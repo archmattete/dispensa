@@ -64,12 +64,13 @@ const Logic = (() => {
   const MAX_QTY = 999;
   const add = (items, id) => items.map(x => x.id === id ? { ...x, qty: Math.min(MAX_QTY, x.qty + 1) } : x);
 
-  // Conta da una foto: un tocco mette un segno, un tocco su un segno lo toglie. Le misure sono in pixel dello schermo
-  function mark(marks, x, y, reach = 22) {
+  // Conta da una foto: un tocco mette un segno, un tocco su un segno lo toglie, o lo passa al tipo scelto (t) se era di un altro.
+  // Le misure sono in pixel dello schermo
+  function mark(marks, x, y, t = 0, reach = 22) {
     const d = m => Math.hypot(m.x - x, m.y - y);
     const near = marks.reduce((a, m) => d(m) <= reach && (!a || d(m) < d(a)) ? m : a, null);
-    if (near) return marks.filter(m => m !== near);
-    return marks.length < MAX_QTY ? [...marks, { x, y }] : marks;
+    if (near) return near.t === t ? marks.filter(m => m !== near) : marks.map(m => m === near ? { ...m, t } : m);
+    return marks.length < MAX_QTY ? [...marks, { x, y, t }] : marks;
   }
 
   // Storico: pezzi uguali segnati di seguito nello stesso giorno fanno una riga sola, con il numero

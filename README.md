@@ -8,7 +8,7 @@ App personale per le scadenze di cibo e farmaci (compresi cerotti, garze, disinf
 - **Emoji:** ogni prodotto ha la sua, scelta dal nome; se il nome non è riconosciuto vale quella della categoria.
 - **Freschi senza scadenza:** per frutta, verdura, pane, carne, pesce e avanzi propone una data in base al nome e al posto (frigo, freezer, dispensa). È una stima prudente, da accettare con un tocco, e resta segnata come tale; le fonti sono in `fresh.js`.
 - **Aperto da quanto:** segnando un prodotto come aperto (oggi, ieri, qualche giorno fa) propone quanti giorni dura da aperto e la nuova data; se quella stampata arriva prima, vale quella stampata. Anche questa è una stima e si può correggere; le fonti sono in `opened.js`.
-- **Conta da una foto:** nella scheda si apre una foto, l'app segna i pezzi che riconosce e si correggono con un tocco; il numero dei segni diventa la quantità. Il riconoscimento avviene sul dispositivo (circa 36 MB, scaricati al primo uso): la foto non viene salvata né inviata.
+- **Riconosci e conta da una foto:** l'app propone il nome e segna i pezzi che riconosce; si correggono con un tocco. Se nella foto ci sono tipi diversi (arance e mandarini), si separano a mano e diventano prodotti distinti. Il riconoscimento avviene sul dispositivo (circa 36 MB, scaricati al primo uso): la foto non viene salvata né inviata.
 - **Promemoria:** crea un file `.ics` con gli avvisi da aprire nel calendario del telefono.
 
 ## Provarla
