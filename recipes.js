@@ -60,20 +60,23 @@ const Recipes = (() => {
   const LINK = new Set('di d del dello della dell dei degli delle al allo alla all ai agli alle con da in e per su senza gusto sapore aroma'.split(' '));
 
   const plain = s => String(s).split(' · ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const WORDS = [...Object.entries(FOODS).map(([id, f]) => [id, f[0]]), [null, NOT_FOOD]].map(([id, w]) => [id, new RegExp(`\\b(?:${w})\\b`, 'g')]);
+  const compile = list => list.map(([id, w]) => [id, new RegExp(`\\b(?:${w})\\b`, 'g')]);
+  const WORDS = compile([...Object.entries(FOODS).map(([id, f]) => [id, f[0]]), [null, NOT_FOOD]]);
+  const isPet = name => PETS.test(plain(name));
 
-  // Che alimento è? In italiano la parola principale viene prima: vale la prima trovata, e a pari posto la più lunga
-  function foodOf(name) {
+  /* Che cos'è? In italiano la parola principale viene prima: vale la prima trovata, e a pari posto la più lunga.
+     Dopo una parola di `links` (un gusto, un ingrediente) non è il prodotto, salvo che prima ci sia solo la confezione. */
+  function first(name, words, links) {
     const s = plain(name);
-    if (PETS.test(s)) return null;
     let best = null;
-    for (const [id, re] of WORDS) for (const m of s.matchAll(re))
+    for (const [id, re] of words) for (const m of s.matchAll(re))
       if (!best || m.index < best.at || (m.index === best.at && m[0].length > best.len)) best = { id, at: m.index, len: m[0].length };
     if (!best) return null;
     const before = s.slice(0, best.at).split(' ').filter(Boolean);
-    if (LINK.has(before.at(-1)) && !before.every(w => PACK.has(w) || LINK.has(w))) return null;
+    if (links.has(before.at(-1)) && !before.every(w => PACK.has(w) || LINK.has(w))) return null;
     return best.id;
   }
+  const foodOf = name => isPet(name) ? null : first(name, WORDS, LINK);
 
   const VERDURE = 'zucchine|peperoni|carote|spinaci|cavoli|melanzane|funghi|cipolle|patate|pomodori|verdure';
   const FORMAGGI = 'formaggio|mozzarella|grana|spalmabile|ricotta';
@@ -155,6 +158,6 @@ const Recipes = (() => {
   }
   const searchUrl = it => `https://www.google.com/search?q=${encodeURIComponent(`ricette con ${it.name.split(' · ')[0]}`)}`;
 
-  return { FOODS, BOOK, foodOf, expiring, expired, ideas, tip, searchUrl };
+  return { FOODS, BOOK, compile, first, isPet, foodOf, expiring, expired, ideas, tip, searchUrl };
 })();
 if (typeof module !== 'undefined') module.exports = Recipes;

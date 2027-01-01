@@ -54,10 +54,11 @@ function render() {
   const urgent = state.items.filter(x => ['expired', 'week'].includes(Logic.group(x, now))).length;
   (urgent ? navigator.setAppBadge?.(urgent) : navigator.clearAppBadge?.())?.catch(() => {});
 }
+const emoji = x => `<span class="emoji" aria-hidden="true">${Emoji.of(x)}</span>`;
 function row(x, now) {
   const d = Logic.due(x);
   const info = [Logic.KINDS[x.kind].label, x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
-  return `<li><button class="item" data-edit="${esc(x.id)}"><span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
+  return `<li><button class="item" data-edit="${esc(x.id)}">${emoji(x)}<span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
     ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
     <button class="btn use" data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)}: ${esc(x.name)}">${usedWord(x.kind)}</button></li>`;
 }
@@ -126,7 +127,7 @@ $('#f-item').onsubmit = e => {
   const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned });
   if (save({ ...state, items: editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it] })) {
     $('#dlg-item').close();
-    toast(editing ? 'Modifiche salvate' : `${it.name} aggiunto`);
+    toast(editing ? 'Modifiche salvate' : `${Emoji.of(it)} ${it.name} aggiunto`);
     navigator.storage?.persist?.().catch(() => {});
   }
 };
@@ -213,7 +214,7 @@ $('#ideas').onclick = e => {
 function openLog() {
   const month = Logic.today().slice(0, 7), n = how => state.log.filter(x => x.how === how && x.date.startsWith(month)).length;
   $('#log').innerHTML = state.log.length
-    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li><b>${esc(x.name)}</b><small>${x.how === 'used' ? usedWord(x.kind) : 'Buttato'} · ${fmt(x.date)}</small></li>`).join('')}</ul>`
+    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li>${emoji(x)}<div><b>${esc(x.name)}</b><small>${x.how === 'used' ? usedWord(x.kind) : 'Buttato'} · ${fmt(x.date)}</small></div></li>`).join('')}</ul>`
     : '<p class="empty">Quando segni un prodotto come usato o buttato, lo ritrovi qui.</p>';
   $('#dlg-log').showModal();
 }

@@ -36,6 +36,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 section ul { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 section li { display: flex; align-items: center; padding-right: 10px; } li + li { border-top: 1px solid var(--line); }
 .item { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px 10px 12px 14px; border: 0; background: none; text-align: left; }
+.emoji { flex: none; width: 1.3em; font-size: 1.6rem; line-height: 1; text-align: center; }
 .what { flex: 1; min-width: 0; } .what b { overflow-wrap: anywhere; }
 .when { text-align: right; white-space: nowrap; }
 small { display: block; color: var(--muted); font-size: .84rem; }
@@ -59,7 +60,7 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 600; font-s
 .acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts .btn { flex: 1; padding: 8px 10px; }
 .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 .note { margin: 8px 0; color: var(--muted); font-size: .9rem; }
-#btn-ics { margin-top: 14px; } #log li { padding: 10px 0; } .sum { margin: 0 0 8px; }
+#btn-ics { margin-top: 14px; } #log li { display: flex; align-items: center; gap: 12px; padding: 10px 0; } #log li div { min-width: 0; overflow-wrap: anywhere; } .sum { margin: 0 0 8px; }
 .vh { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; } label.btn:focus-within { outline: 3px solid var(--main); outline-offset: 2px; }
 #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); }
 #toast button { color: inherit; text-decoration: underline; }
