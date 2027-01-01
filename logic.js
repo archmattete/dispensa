@@ -19,8 +19,8 @@ const Logic = (() => {
     if (it.expiry && open) return open < it.expiry ? open : it.expiry;
     return it.expiry || open;
   }
-  // La data che conta è una stima accettata dalla persona (fresh.js), non una scadenza stampata
-  const isGuess = it => !!it.guess && due(it) === it.expiry;
+  // La data che conta è una stima accettata dalla persona (fresh.js per i freschi, opened.js per la durata da aperto), non una scadenza stampata
+  const isGuess = it => { const d = due(it); return !!d && !!(d === it.expiry ? it.guess : it.openGuess); };
 
   // food = cibo, med = farmaci e materiale da medicazione (cerotti, disinfettanti, termometro), home = consumabili per la casa,
   // fix = manutenzione (attrezzi, colle, feltrini); home e fix di solito sono senza scadenza
@@ -36,9 +36,9 @@ const Logic = (() => {
     const n = diff(now, d);
     return n < 0 ? 'expired' : n <= 7 ? 'week' : n <= 30 ? 'month' : 'later';
   }
-  function when(it, now = today()) {
-    const d = due(it);
-    if (!d) return '';
+  const when = (it, now = today()) => { const d = due(it); return d ? since(d, now) : ''; };
+  // Distanza da oggi a parole: «oggi», «da 3 giorni», «tra 2 mesi»
+  function since(d, now = today()) {
     const n = diff(now, d);
     if (n === 0) return 'oggi';
     if (n === 1) return 'domani';
@@ -49,12 +49,13 @@ const Logic = (() => {
   }
 
   // Apre una confezione: se ce ne sono altre uguali, quella aperta diventa una voce a parte.
-  // Con all = true il numero indica i pezzi di una sola confezione (6 uova): si apre tutta e il numero resta
-  function open(items, id, newId, now = today(), all = false) {
+  // Con all = true il numero indica i pezzi di una sola confezione (6 uova): si apre tutta e il numero resta.
+  // `more`: altri dati della confezione aperta (durata da aperto)
+  function open(items, id, newId, now = today(), all = false, more = {}) {
     const it = items.find(x => x.id === id);
     if (!it) return items;
-    if (all || it.qty <= 1) return items.map(x => x.id === id ? { ...x, opened: now } : x);
-    return items.flatMap(x => x.id === id ? [{ ...x, qty: x.qty - 1 }, { ...x, id: newId, qty: 1, opened: now }] : [x]);
+    if (all || it.qty <= 1) return items.map(x => x.id === id ? { ...x, ...more, opened: now } : x);
+    return items.flatMap(x => x.id === id ? [{ ...x, qty: x.qty - 1 }, { ...x, id: newId, qty: 1, ...more, opened: now }] : [x]);
   }
   function take(items, id, n = 1) {
     return items.flatMap(x => x.id !== id ? [x] : x.qty - n > 0 ? [{ ...x, qty: x.qty - n }] : []);
@@ -153,10 +154,10 @@ const Logic = (() => {
       id: String(x.id), name: x.name.trim(), kind: kindOf(x.kind), place: str(x.place), code: str(x.code), note: str(x.note),
       qty: Math.max(1, Math.floor(Number(x.qty)) || 1), expiry: isDate(x.expiry) ? x.expiry : null, opened: isDate(x.opened) ? x.opened : null,
       afterOpen: Math.min(3650, Math.max(0, Math.floor(Number(x.afterOpen)) || 0)) || null,
-      guess: x.guess === true && isDate(x.expiry),
+      guess: x.guess === true && isDate(x.expiry), openGuess: x.openGuess === true && Number(x.afterOpen) >= 1,
     };
   }
 
-  return { today, addDays, diff, isDate, endOfMonth, due, isGuess, KINDS, GROUPS, group, when, open, take, add, mark, MAX_QTY, count, record, parseGS1, reminders, ics, clean };
+  return { today, addDays, diff, isDate, endOfMonth, due, isGuess, KINDS, GROUPS, group, when, since, open, take, add, mark, MAX_QTY, count, record, parseGS1, reminders, ics, clean };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
