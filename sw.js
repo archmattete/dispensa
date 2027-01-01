@@ -1,8 +1,8 @@
 // A ogni pubblicazione aumenta il numero
-const CACHE = 'dispensa-v9';
+const CACHE = 'dispensa-v10';
 // Il riconoscimento dei pezzi pesa circa 36 MB: si scarica al primo uso e resta tra una versione e l'altra. Aumenta il numero solo se cambia vendor/conta
 const BIG = 'dispensa-conta-1';
-const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'recipes.js', 'emoji.js', 'barcode.js', 'conta.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing/zxing.min.js'];
+const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'recipes.js', 'emoji.js', 'fresh.js', 'barcode.js', 'conta.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing/zxing.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   // sullo stesso dominio possono esserci altre app: si toccano solo le proprie cache

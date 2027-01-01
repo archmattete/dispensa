@@ -60,6 +60,7 @@
     <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
     <label>Dove si trova<input name="place" list="places" maxlength="60" placeholder="Frigo, freezer, armadietto…"></label>
     <datalist id="places"></datalist>
+    <div id="guess" role="status" hidden><p></p><button type="button" class="btn" id="guess-ok">Usa questa data</button></div>
     <div class="two">
       <label>Aperto il<input name="opened" type="date"></label>
       <label>Da aperto dura (giorni)<input name="afterOpen" type="number" min="1" max="3650" step="1" inputmode="numeric"></label>
@@ -119,6 +120,7 @@
 <script src="logic.js"></script>
 <script src="recipes.js"></script>
 <script src="emoji.js"></script>
+<script src="fresh.js"></script>
 <script src="barcode.js"></script>
 <script src="conta.js"></script>
 <script src="app.js"></script>

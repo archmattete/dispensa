@@ -59,7 +59,7 @@ function row(x, now) {
   const d = Logic.due(x);
   const info = [Logic.KINDS[x.kind].label, x.place, x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}">${emoji(x)}<span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
-    ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
+    ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${Logic.isGuess(x) ? `stima ${fmt(d).replace(/ \d{4}$/, '')}` : fmt(d)}</small></span>` : ''}</button>
     <span class="count" role="group" aria-label="Quantità: ${esc(x.name)}"><button data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)} uno: ${esc(x.name)}">−</button><b>${x.qty}</b><button data-plus="${esc(x.id)}" aria-label="Aggiungi uno: ${esc(x.name)}"${x.qty >= Logic.MAX_QTY ? ' disabled' : ''}>+</button></span></li>`;
 }
 
@@ -111,6 +111,39 @@ function kindHint() {
   $('[data-act=use]').textContent = usedWord(k);
   $('#names').innerHTML = (NAMES[k] || []).map(n => `<option value="${n}">`).join('');
 }
+/* Data stimata per i prodotti freschi (fresh.js). Si propone solo se la scadenza è vuota; `guessed` = nel campo c'è la stima.
+   In un prodotto nuovo la stima accettata segue nome e posto; in uno già salvato, se cambia posto (dal frigo al freezer) si propone la nuova. */
+let guessed = false, guessWhere = null;
+function guessHint() {
+  const box = $('#guess'), p = box.querySelector('p'), ok = $('#guess-ok');
+  const g = F.kind.value === 'food' ? Fresh.of(F.name.value, F.place.value) : null;
+  if (guessed && !editing) {
+    guessed = !!g?.days;
+    F.expiry.value = guessed ? Logic.addDays(Logic.today(), g.days) : '';
+  }
+  const moved = guessed && editing && g && g.where !== guessWhere;
+  const empty = !(F.monthOnly.checked ? F.month.value : F.expiry.value);
+  $('#expiry-label').textContent = guessed ? 'Scadenza (stima)' : F.kind.value === 'food' ? 'Scadenza' : 'Scadenza (se c\'è)';
+  ok.hidden = !(g?.days && (empty || moved));
+  box.hidden = !(guessed || (g && empty));
+  if (box.hidden) return;
+  const lasts = x => `${Fresh.WHERE[x.where]} dura circa ${Fresh.span(x.days)}`;
+  p.textContent = !ok.hidden ? `${moved ? 'Hai cambiato posto?' : 'Senza scadenza stampata?'} Di solito ${lasts(g)}: da oggi, fino al ${fmt(Logic.addDays(Logic.today(), g.days))}.`
+    : guessed && !moved ? 'Data stimata, non stampata: controlla sempre il prodotto prima di mangiarlo. Se sulla confezione c\'è una data, scrivi quella.'
+    : `Non ho una stima per questo prodotto ${Fresh.WHERE[g.where]}. Di solito ${lasts(g.other)}.`;
+}
+$('#guess-ok').onclick = () => {
+  const g = Fresh.of(F.name.value, F.place.value);
+  monthMode(false);
+  F.expiry.value = Logic.addDays(Logic.today(), g.days);
+  if (!F.place.value.trim()) F.place.value = Fresh.PLACE[g.where];
+  guessed = true; guessWhere = g.where;
+  guessHint();
+  F.expiry.focus({ preventScroll: true });   // il pulsante è sparito
+};
+F.name.oninput = F.place.oninput = guessHint;
+F.expiry.oninput = F.month.oninput = () => { guessed = false; guessHint(); };
+
 function openItem(it, preset = {}, msg = '') {
   editing = it?.id || null;
   const v = { kind: kind || 'food', qty: 1, ...preset, ...it };
@@ -121,25 +154,29 @@ function openItem(it, preset = {}, msg = '') {
   for (const k of ['name', 'expiry', 'qty', 'place', 'opened', 'afterOpen', 'note']) F[k].value = v[k] ?? '';
   F.month.value = v.expiry ? v.expiry.slice(0, 7) : '';
   monthMode(false);
+  guessed = !!v.guess; guessWhere = Fresh.of(v.name || '', v.place)?.where;
+  guessHint();
   $('#item-title').textContent = it ? 'Modifica' : 'Aggiungi';
   $('#item-acts').hidden = $('#item-del').hidden = !it;
   $('#item-msg').textContent = msg; $('#item-msg').hidden = !msg;
   $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', 'Bagno', 'Ripostiglio', 'Cassetta degli attrezzi', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
   $('#dlg-item').showModal();
 }
-for (const r of F.kind) r.onchange = kindHint;
+for (const r of F.kind) r.onchange = () => { kindHint(); guessHint(); };
 F.monthOnly.onchange = () => {
   const on = F.monthOnly.checked;
+  if (guessed) { guessed = false; F.expiry.value = F.month.value = ''; }   // si sta leggendo la confezione: la stima non serve più
   if (on && F.expiry.value) F.month.value = F.expiry.value.slice(0, 7);
   if (!on && /^\d{4}-\d\d$/.test(F.month.value)) F.expiry.value = Logic.endOfMonth(F.month.value);
   monthMode(on);
+  guessHint();
 };
 $('#f-item').onsubmit = e => {
   e.preventDefault();
   const name = F.name.value.trim();
   if (!name) { F.name.value = ''; F.name.reportValidity(); return; }
   const expiry = F.monthOnly.checked ? (F.month.value ? Logic.endOfMonth(F.month.value) : null) : F.expiry.value;
-  const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned });
+  const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned, guess: guessed });
   if (save({ ...state, items: editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it] })) {
     $('#dlg-item').close();
     toast(editing ? 'Modifiche salvate' : `${Emoji.of(it)} ${it.name} aggiunto`);
@@ -240,7 +277,7 @@ function renderIdeas() {
   const now = Logic.today(), foods = Recipes.expiring(state.items, ideaDays, now), old = Recipes.expired(state.items, now);
   if (!foods.some(x => x.id === ideaFood)) ideaFood = null;
   for (const b of $('#idea-days').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === ideaDays);
-  const warn = old.length ? `<p class="note"><b>${old.length === 1 ? 'Scaduto, escluso' : 'Scaduti, esclusi'} dalle ricette:</b> ${esc(old.map(x => x.name).join(', '))}. Se sulla confezione c'è «da consumare entro», il prodotto non va mangiato. Con «preferibilmente entro» può essere ancora buono: controllalo prima.</p>` : '';
+  const warn = old.length ? `<p class="note"><b>${old.length === 1 ? 'Scaduto, escluso' : 'Scaduti, esclusi'} dalle ricette:</b> ${esc(old.map(x => x.name).join(', '))}. Se sulla confezione c'è «da consumare entro», il prodotto non va mangiato. Con «preferibilmente entro» può essere ancora buono: controllalo prima.${old.some(Logic.isGuess) ? ' Se la data è una stima, frutta, verdura e pane si controllano; carne, pesce e avanzi è meglio buttarli.' : ''}</p>` : '';
   if (!foods.length) {
     $('#ideas').innerHTML = `<p class="empty"><b>Niente in scadenza</b>Nessun cibo scade entro ${ideaDays} giorni.</p>${warn}`;
     return;
