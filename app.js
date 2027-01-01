@@ -211,6 +211,7 @@ function openItem(it, preset = {}, msg = '') {
   editing = it?.id || null;
   const v = { kind: kind || 'food', qty: 1, ...preset, ...it };
   scanned = v.code || '';
+  more = []; renderMore();
   $('#f-item').reset();
   F.kind.value = v.kind;
   kindHint();
@@ -242,9 +243,14 @@ $('#f-item').onsubmit = e => {
   if (!name) { F.name.value = ''; F.name.reportValidity(); return; }
   const expiry = F.monthOnly.checked ? (F.month.value ? Logic.endOfMonth(F.month.value) : null) : F.expiry.value;
   const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned, guess: guessed, openGuess: openGuessed });
-  if (save({ ...state, items: editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it] })) {
+  // gli altri tipi della foto: stesso posto e stessa scadenza (se è una stima, ognuno la sua), ma non codice, apertura e note
+  const others = more.map(x => {
+    const days = it.guess && Fresh.of(x.name, it.place)?.days;
+    return Logic.clean({ id: uid(), ...x, kind: it.kind, place: it.place, expiry: !it.guess ? it.expiry : days ? Logic.addDays(Logic.today(), days) : null, guess: !!days });
+  });
+  if (save({ ...state, items: [...(editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it]), ...others] })) {
     $('#dlg-item').close();
-    toast(editing ? 'Modifiche salvate' : `${Emoji.of(it)} ${it.name} aggiunto`);
+    toast(others.length ? `Salvati ${others.length + 1} prodotti` : editing ? 'Modifiche salvate' : `${Emoji.of(it)} ${it.name} aggiunto`);
     navigator.storage?.persist?.().catch(() => {});
   }
 };
@@ -260,16 +266,28 @@ $('#item-del').onclick = () => {
   if (save({ ...state, items: state.items.filter(x => x.id !== editing) })) toast(`${it.name} eliminato`, () => save(before));
 };
 
-/* ---------- Conta da una foto ----------
-   I pezzi riconosciuti (conta.js) diventano segni, che si correggono con un tocco.
+/* ---------- Riconosci e conta da una foto ----------
+   I pezzi riconosciuti (conta.js) diventano segni, che si correggono con un tocco. Nella stessa foto possono esserci più tipi:
+   il primo riempie la scheda, gli altri (more) si aggiungono salvando.
    La foto resta in memoria finché la finestra è aperta: non si salva e non si invia. */
-let marks = [], photoId = 0, photoMsg = '';
+const MAX_TYPES = 5;
+let marks = [], types = [], type = 0, more = [], photoId = 0, photoMsg = '', photoKind = '';
+const perType = () => types.map((name, t) => ({ name: name.trim(), t, qty: marks.filter(m => m.t === t).length })).filter(x => x.qty);
 function renderMarks() {
-  const n = marks.length, c = $('#photo');
-  $('#photo-marks').innerHTML = marks.map((m, i) => `<i style="left:${m.x / c.clientWidth * 100}%;top:${m.y / c.clientHeight * 100}%">${i + 1}</i>`).join('');
-  $('#photo-sum').innerHTML = [photoMsg, n ? `Segnati: <b>${n}</b>` : ''].filter(Boolean).join('<br>');
-  $('#photo-ok').textContent = n ? `Usa ${n}` : 'Usa';
-  $('#photo-ok').disabled = $('#photo-clear').disabled = !n;
+  const c = $('#photo'), seen = {}, used = perType(), nameless = used.length > 1 && used.some(x => !x.name);
+  $('#photo-marks').innerHTML = marks.map(m => `<i data-t="${m.t}" style="left:${m.x / c.clientWidth * 100}%;top:${m.y / c.clientHeight * 100}%">${seen[m.t] = (seen[m.t] || 0) + 1}</i>`).join('');
+  $('#photo-types').innerHTML = types.map((name, t) => `<button type="button" class="chip" data-type="${t}" aria-pressed="${t === type}"><b><i data-t="${t}"></i>${esc(name.trim() || `Tipo ${t + 1}`)}: ${seen[t] || 0}</b></button>`).join('')
+    + (types.length < MAX_TYPES ? '<button type="button" class="chip" data-new>+ Altro tipo</button>' : '');
+  $('#photo-hint').hidden = !type || !!seen[type];
+  $('#photo-sum').innerHTML = [photoMsg, nameless ? 'Scrivi il nome di ogni tipo.' : marks.length ? `Segnati: <b>${marks.length}</b>` : ''].filter(Boolean).join('<br>');
+  $('#photo-ok').textContent = used.length > 1 ? `Usa ${used.length} tipi` : marks.length ? `Usa ${marks.length}` : 'Usa';
+  $('#photo-clear').disabled = !marks.length;
+  $('#photo-ok').disabled = !marks.length || nameless;
+}
+function chooseType(t) { type = t; $('#photo-name').value = types[t]; renderMarks(); }
+function renderMore() {
+  $('#item-more').textContent = more.length ? `Salvando aggiungi anche: ${more.map(x => `${x.name} (${x.qty})`).join(', ')}. Avranno lo stesso posto e la stessa scadenza. Se la scadenza è stimata, ognuno avrà la sua stima.` : '';
+  $('#item-more').hidden = !more.length;
 }
 $('#photo-file').onchange = async e => {
   const f = e.target.files[0];
@@ -282,29 +300,52 @@ $('#photo-file').onchange = async e => {
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close();
-  marks = [];
+  const given = F.name.value.trim(), id = ++photoId;
+  marks = []; types = [given]; photoKind = '';
+  photoMsg = 'Guardo la foto… La prima volta scarico circa 36 MB.';
   $('#dlg-photo').showModal();
-  photoMsg = 'Conto i pezzi… La prima volta scarico circa 36 MB.';
-  renderMarks();
-  const id = ++photoId;
+  chooseType(0);
   let found = null;
-  try { found = await Conta.find(c); } catch { /* sotto */ }
+  try { found = await Conta.find(c, given); } catch { /* sotto */ }
   if (id !== photoId) return;                      // finestra chiusa o altra foto
   photoMsg = !found ? 'Non riesco a contare da solo (sei offline?): tocca tu ogni pezzo.'
-    : !found.length ? 'Non ho riconosciuto i pezzi: toccali tu.' : '';
-  // chi ha già cominciato a toccare continua da dove era
-  if (found?.length && !marks.length) marks = found.map(p => ({ x: p.x * c.clientWidth, y: p.y * c.clientHeight }));
+    : !found.points.length ? 'Non ho riconosciuto i pezzi: toccali tu.' : '';
+  if (found?.points.length) {
+    // chi ha già cominciato a toccare non perde i suoi segni
+    const auto = found.points.map(p => ({ x: p.x * c.clientWidth, y: p.y * c.clientHeight, t: 0 }));
+    marks = [...marks, ...auto.filter(a => marks.every(m => Math.hypot(m.x - a.x, m.y - a.y) > 30))];
+    if (!types[0].trim() && found.name) {
+      types[0] = found.name; photoKind = found.kind;
+      if (type === 0) $('#photo-name').value = found.name;
+    }
+  }
   renderMarks();
 };
-$('#photo').onclick = e => { marks = Logic.mark(marks, e.offsetX, e.offsetY); renderMarks(); };
+$('#photo').onclick = e => { marks = Logic.mark(marks, e.offsetX, e.offsetY, type); renderMarks(); };
+$('#photo-name').oninput = e => { types[type] = e.target.value; if (type === 0) photoKind = ''; renderMarks(); };
+$('#photo-types').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('new' in b.dataset) { types.push(''); chooseType(types.length - 1); $('#photo-name').focus(); }
+  else chooseType(Number(b.dataset.type));
+};
 $('#photo-clear').onclick = () => { marks = []; renderMarks(); };
-$('#photo-ok').onclick = () => { F.qty.value = marks.length; $('#dlg-photo').close(); };
+$('#photo-ok').onclick = () => {
+  const [first, ...rest] = perType();
+  F.qty.value = first.qty;
+  if (first.name) F.name.value = first.name;
+  if (photoKind && !editing && first.t === 0) { F.kind.value = photoKind; kindHint(); }
+  F.name.oninput();                                // le stime seguono il nome
+  more = rest.map(({ name, qty }) => ({ name, qty }));
+  renderMore();
+  $('#dlg-photo').close();
+};
 $('#dlg-photo').onclose = () => { photoId++; marks = []; $('#photo').width = $('#photo').height = 1; };
 // se il telefono ruota cambia la misura della foto: i segni restano sui pezzi
 let photoW = 0;
 new ResizeObserver(([x]) => {
   const w = x.contentRect.width;
-  if (w && photoW && marks.length) marks = marks.map(m => ({ x: m.x * w / photoW, y: m.y * w / photoW }));
+  if (w && photoW && marks.length) marks = marks.map(m => ({ ...m, x: m.x * w / photoW, y: m.y * w / photoW }));
   if (w) photoW = w;
 }).observe($('#photo'));
 

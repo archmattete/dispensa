@@ -50,13 +50,14 @@
       <label><input type="radio" name="kind" value="fix"><span>Manutenzione</span></label>
     </div>
     <p class="note" id="kind-note" hidden></p>
+    <label class="btn" id="photo-pick">Riconosci e conta da una foto<input type="file" id="photo-file" accept="image/*" class="vh"></label>
     <label>Nome<input name="name" list="names" required maxlength="120"></label>
     <datalist id="names"></datalist>
     <div class="two">
       <label><span id="expiry-label">Scadenza</span><input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
       <label>Quanti ne hai<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
     </div>
-    <label class="btn" id="photo-pick">Conta da una foto<input type="file" id="photo-file" accept="image/*" class="vh"></label>
+    <p class="note" id="item-more" hidden></p>
     <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
     <label>Dove si trova<input name="place" list="places" maxlength="60" placeholder="Frigo, freezer, armadietto…"></label>
     <datalist id="places"></datalist>
@@ -98,8 +99,11 @@
 </dialog>
 
 <dialog id="dlg-photo" aria-labelledby="photo-title">
-  <h2 id="photo-title">Conta da una foto</h2>
+  <h2 id="photo-title">Riconosci e conta</h2>
   <p class="note">Controlla i segni: tocca un pezzo per aggiungerne uno, tocca un segno per toglierlo. La foto non viene salvata né inviata.</p>
+  <div class="chips" id="photo-types" role="group" aria-label="Tipi nella foto"></div>
+  <label id="photo-label">Che cos'è?<input id="photo-name" maxlength="120" autocomplete="off"></label>
+  <p class="note" id="photo-hint" hidden>Tocca nella foto i pezzi di questo tipo.</p>
   <div id="photo-box"><canvas id="photo" role="img" aria-label="La tua foto"></canvas><div id="photo-marks"></div></div>
   <p class="sum" id="photo-sum" role="status"></p>
   <div class="foot"><button class="plain danger" id="photo-clear">Togli i segni</button><button class="btn" data-close>Annulla</button><button class="btn main" id="photo-ok"></button></div>

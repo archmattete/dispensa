@@ -1,5 +1,5 @@
 // A ogni pubblicazione aumenta il numero
-const CACHE = 'dispensa-v11';
+const CACHE = 'dispensa-v12';
 // Il riconoscimento dei pezzi pesa circa 36 MB: si scarica al primo uso e resta tra una versione e l'altra. Aumenta il numero solo se cambia vendor/conta
 const BIG = 'dispensa-conta-1';
 const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'recipes.js', 'emoji.js', 'fresh.js', 'opened.js', 'barcode.js', 'conta.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing/zxing.min.js'];

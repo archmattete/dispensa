@@ -100,8 +100,15 @@ test('conta da una foto: un tocco segna, un tocco sul segno lo toglie', () => {
   m = L.mark(m, 120, 50);
   m = L.mark(m, 90, 50);
   assert.equal(m.length, 3);
-  assert.deepEqual(L.mark(m, 100, 50), [{ x: 50, y: 50 }, { x: 120, y: 50 }]);   // toglie il più vicino, non il primo
+  assert.deepEqual(L.mark(m, 100, 50), [{ x: 50, y: 50, t: 0 }, { x: 120, y: 50, t: 0 }]);   // toglie il più vicino, non il primo
   assert.equal(L.mark(m, 200, 200).length, 4);
-  const full = Array.from({ length: L.MAX_QTY }, (_, i) => ({ x: i * 100, y: 0 }));
+  const full = Array.from({ length: L.MAX_QTY }, (_, i) => ({ x: i * 100, y: 0, t: 0 }));
   assert.equal(L.mark(full, 50, 900).length, L.MAX_QTY);
+});
+
+test('conta da una foto: un segno passa da un tipo all\'altro', () => {
+  let m = L.mark(L.mark([], 50, 50), 120, 50);
+  m = L.mark(m, 120, 50, 1);
+  assert.deepEqual(m, [{ x: 50, y: 50, t: 0 }, { x: 120, y: 50, t: 1 }]);
+  assert.equal(L.mark(m, 120, 50, 1).length, 1);
 });
