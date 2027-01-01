@@ -5,6 +5,7 @@ App personale per le scadenze di cibo e farmaci (compresi cerotti, garze, disinf
 - **Nessun server:** i dati restano nel browser del dispositivo (con copia e ripristino da file).
 - **Codici:** legge i codici a barre (nome da Open Food Facts) e il DataMatrix dei farmaci, che contiene anche la scadenza.
 - **Ricette:** mostra i cibi in scadenza e propone ricette e altri utilizzi, da un ricettario interno che funziona offline.
+- **Emoji:** ogni prodotto ha la sua, scelta dal nome; se il nome non è riconosciuto vale quella della categoria.
 - **Promemoria:** crea un file `.ics` con gli avvisi da aprire nel calendario del telefono.
 
 ## Provarla
@@ -14,7 +15,7 @@ python3 -m http.server 8000    # poi http://localhost:8000
 node --test                    # prove della logica
 ```
 
-Non c'è niente da installare o compilare. `logic.js` contiene le regole, `recipes.js` il ricettario e gli abbinamenti, `app.js` le schermate, `barcode.js` il lettore (ripreso da MAGPIE).
+Non c'è niente da installare o compilare. `logic.js` contiene le regole, `recipes.js` il ricettario e gli abbinamenti, `emoji.js` le emoji dei prodotti, `app.js` le schermate, `barcode.js` il lettore (ripreso da MAGPIE).
 A ogni pubblicazione aumenta `CACHE` in `sw.js`.
 
 Il lettore usa [ZXing](vendor/zxing/LICENSE) quando il browser non ne ha uno proprio.
