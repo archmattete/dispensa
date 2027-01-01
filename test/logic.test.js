@@ -74,3 +74,23 @@ test('manutenzione: categoria conservata, attrezzi senza scadenza e colle con av
   assert.equal(r.count, 1);
   assert.match(r.text, /🔧 Silicone: scade tra 30 giorni/);
 });
+
+test('contatore: 6 uova, tre usate, ne restano 3', () => {
+  let r = [{ ...base, name: 'Uova', qty: 6 }];
+  for (let i = 0; i < 3; i++) r = L.take(r, 'a');
+  assert.equal(r[0].qty, 3);
+  assert.equal(L.add(r, 'a')[0].qty, 4);
+  assert.equal(L.add([{ ...base, qty: L.MAX_QTY }], 'a')[0].qty, L.MAX_QTY);
+});
+test('aprire la confezione che contiene tutti i pezzi non la divide', () => {
+  const r = L.open([{ ...base, qty: 6 }], 'a', 'b', '2027-01-01', true);
+  assert.deepEqual(r.map(x => [x.id, x.qty, x.opened]), [['a', 6, '2027-01-01']]);
+});
+test('storico: pezzi uguali dello stesso giorno in una riga', () => {
+  const e = { id: '1', name: 'Uova', kind: 'food', code: '', place: '', afterOpen: null, qty: 1, how: 'used', date: '2027-01-01' };
+  const log = L.record(L.record([], e), { ...e, id: '2' });
+  assert.deepEqual(log.map(x => [x.id, x.qty]), [['1', 2]]);
+  assert.equal(L.record(log, { ...e, how: 'tossed' }).length, 2);
+  assert.equal(L.record(log, { ...e, date: '2027-01-02' }).length, 2);
+  assert.equal(L.count({}), 1);
+});

@@ -57,10 +57,10 @@ function render() {
 const emoji = x => `<span class="emoji" aria-hidden="true">${Emoji.of(x)}</span>`;
 function row(x, now) {
   const d = Logic.due(x);
-  const info = [Logic.KINDS[x.kind].label, x.place, x.qty > 1 ? `${x.qty} pezzi` : '', x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
+  const info = [Logic.KINDS[x.kind].label, x.place, x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}">${emoji(x)}<span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
     ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}</small></span>` : ''}</button>
-    <button class="btn use" data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)}: ${esc(x.name)}">${usedWord(x.kind)}</button></li>`;
+    <span class="count" role="group" aria-label="Quantità: ${esc(x.name)}"><button data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)} uno: ${esc(x.name)}">−</button><b>${x.qty}</b><button data-plus="${esc(x.id)}" aria-label="Aggiungi uno: ${esc(x.name)}"${x.qty >= Logic.MAX_QTY ? ' disabled' : ''}>+</button></span></li>`;
 }
 
 /* ---------- Usato, buttato, aperto ---------- */
@@ -68,12 +68,27 @@ function finish(id, how) {
   const it = state.items.find(x => x.id === id), before = state;
   if (!it) return;
   const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, place: it.place, afterOpen: it.afterOpen, qty: 1, how, date: Logic.today() };
-  if (save({ ...state, items: Logic.take(state.items, id), log: [entry, ...state.log].slice(0, 2000) }))
-    toast(`${it.name}: ${how === 'used' ? usedWord(it.kind).toLowerCase() : 'buttato'}${it.qty > 1 ? `, ne restano ${it.qty - 1}` : ''}`, () => save(before));
+  if (save({ ...state, items: Logic.take(state.items, id), log: Logic.record(state.log, entry).slice(0, 2000) }))
+    toast(`${it.name}: ${how === 'used' ? usedWord(it.kind).toLowerCase() : 'buttato'}, ${it.qty > 2 ? `ne restano ${it.qty - 1}` : it.qty === 2 ? 'ne resta 1' : 'era l\'ultimo: tolto dall\'elenco'}`, () => save(before));
 }
-function openToday(id) {
+function addOne(id) {
   const it = state.items.find(x => x.id === id), before = state;
-  if (save({ ...state, items: Logic.open(state.items, id, uid()) }))
+  if (it && save({ ...state, items: Logic.add(state.items, id) })) toast(`${it.name}: ora sono ${it.qty + 1}`, () => save(before));
+}
+// Il numero può indicare confezioni (3 litri di latte) o pezzi di una sola confezione (6 uova): all'apertura cambia tutto, quindi si chiede
+function askOpen(id) {
+  const it = state.items.find(x => x.id === id);
+  if (it.qty <= 1) return openToday(id);
+  $('#open-title').textContent = `${it.name}: cosa hai aperto?`;
+  $('#open-one').textContent = `Una confezione delle ${it.qty}`;
+  $('#open-all').textContent = `La confezione che contiene tutti i ${it.qty} pezzi`;
+  $('#open-one').onclick = () => { $('#dlg-open').close(); openToday(id); };
+  $('#open-all').onclick = () => { $('#dlg-open').close(); openToday(id, true); };
+  $('#dlg-open').showModal();
+}
+function openToday(id, all = false) {
+  const it = state.items.find(x => x.id === id), before = state;
+  if (save({ ...state, items: Logic.open(state.items, id, uid(), Logic.today(), all) }))
     toast(`${it.name}: aperto oggi${it.afterOpen ? '' : '. Indica quanti giorni dura da aperto per aggiornare la scadenza'}`, () => save(before));
 }
 
@@ -135,7 +150,7 @@ $('#item-acts').onclick = e => {
   const a = e.target.dataset.act;
   if (!a) return;
   $('#dlg-item').close();
-  if (a === 'open') openToday(editing); else finish(editing, a === 'use' ? 'used' : 'tossed');
+  if (a === 'open') askOpen(editing); else finish(editing, a === 'use' ? 'used' : 'tossed');
 };
 $('#item-del').onclick = () => {
   const before = state, it = state.items.find(x => x.id === editing);
@@ -212,9 +227,9 @@ $('#ideas').onclick = e => {
 
 /* ---------- Storico ---------- */
 function openLog() {
-  const month = Logic.today().slice(0, 7), n = how => state.log.filter(x => x.how === how && x.date.startsWith(month)).length;
+  const month = Logic.today().slice(0, 7), n = how => state.log.filter(x => x.how === how && x.date.startsWith(month)).reduce((t, x) => t + Logic.count(x), 0);
   $('#log').innerHTML = state.log.length
-    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li>${emoji(x)}<div><b>${esc(x.name)}</b><small>${x.how === 'used' ? usedWord(x.kind) : 'Buttato'} · ${fmt(x.date)}</small></div></li>`).join('')}</ul>`
+    ? `<p class="sum">Questo mese: <b>${n('used')}</b> usati, <b>${n('tossed')}</b> buttati</p><ul>${state.log.slice(0, 200).map(x => `<li>${emoji(x)}<div><b>${esc(x.name)}</b><small>${x.how === 'used' ? usedWord(x.kind) : 'Buttato'}${Logic.count(x) > 1 ? ` · ${Logic.count(x)} pezzi` : ''} · ${fmt(x.date)}</small></div></li>`).join('')}</ul>`
     : '<p class="empty">Quando segni un prodotto come usato o buttato, lo ritrovi qui.</p>';
   $('#dlg-log').showModal();
 }
@@ -284,7 +299,9 @@ $('#kinds').onclick = e => {
 };
 $('#list').onclick = e => {
   const b = e.target.closest('button');
-  if (b?.dataset.use) finish(b.dataset.use, 'used');
+  const again = k => [...document.querySelectorAll(`[data-${k}]`)].find(x => x.dataset[k] === b.dataset[k])?.focus();   // l'elenco è stato ridisegnato
+  if (b?.dataset.use) { finish(b.dataset.use, 'used'); again('use'); }
+  else if (b?.dataset.plus) { addOne(b.dataset.plus); again('plus'); }
   else if (b?.dataset.edit) openItem(state.items.find(x => x.id === b.dataset.edit));
 };
 document.addEventListener('click', e => { if (e.target.matches('[data-close]')) e.target.closest('dialog').close(); });

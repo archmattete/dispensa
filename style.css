@@ -40,7 +40,16 @@ section li { display: flex; align-items: center; padding-right: 10px; } li + li 
 .what { flex: 1; min-width: 0; } .what b { overflow-wrap: anywhere; }
 .when { text-align: right; white-space: nowrap; }
 small { display: block; color: var(--muted); font-size: .84rem; }
-.use { padding: 6px 12px; font-size: .9rem; }
+.count { flex: none; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; }
+.count b { min-width: 1.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.count button { width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--main); font-size: 1.35rem; font-weight: 600; line-height: 1; touch-action: manipulation; }
+.count button:disabled { opacity: .35; }
+.stack { display: grid; gap: 10px; }
+@media (max-width: 560px) {   /* telefono: la scadenza va sotto il nome, così il nome ha spazio accanto al contatore */
+  .item { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  .item .emoji { grid-row: span 2; } .item .emoji + .what:last-child { grid-row: span 2; }
+  .when { text-align: left; white-space: normal; } .when small { display: inline; margin-left: 6px; }
+}
 .empty { text-align: center; color: var(--muted); padding: 48px 20px; } .empty b { display: block; color: var(--ink); font-size: 1.15rem; margin-bottom: 6px; }
 .addbar { position: fixed; inset: auto 0 0; display: flex; gap: 10px; max-width: 680px; margin: 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .addbar .btn { flex: 1; min-height: 50px; }

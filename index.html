@@ -54,7 +54,7 @@
     <datalist id="names"></datalist>
     <div class="two">
       <label><span id="expiry-label">Scadenza</span><input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
-      <label>Quantità<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
+      <label>Quanti ne hai<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
     </div>
     <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
     <label>Dove si trova<input name="place" list="places" maxlength="60" placeholder="Frigo, freezer, armadietto…"></label>
@@ -70,6 +70,12 @@
       <button class="btn main">Salva</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-open" aria-labelledby="open-title">
+  <h2 id="open-title"></h2>
+  <div class="stack"><button class="btn wide" id="open-one"></button><button class="btn wide" id="open-all"></button></div>
+  <div class="foot"><button class="btn" data-close>Annulla</button></div>
 </dialog>
 
 <dialog id="dlg-ideas">
