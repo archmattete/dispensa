@@ -59,7 +59,7 @@ function row(x, now) {
   const d = Logic.due(x);
   const info = [Logic.KINDS[x.kind].label, x.place, x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}">${emoji(x)}<span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
-    ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${fmt(d)}${Logic.isGuess(x) ? ' · stima' : ''}</small></span>` : ''}</button>
+    ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${Logic.isGuess(x) ? `stima ${fmt(d).replace(/ \d{4}$/, '')}` : fmt(d)}</small></span>` : ''}</button>
     <span class="count" role="group" aria-label="Quantità: ${esc(x.name)}"><button data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)} uno: ${esc(x.name)}">−</button><b>${x.qty}</b><button data-plus="${esc(x.id)}" aria-label="Aggiungi uno: ${esc(x.name)}"${x.qty >= Logic.MAX_QTY ? ' disabled' : ''}>+</button></span></li>`;
 }
 
