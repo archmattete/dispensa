@@ -86,6 +86,14 @@ details li { padding: 6px 0; overflow-wrap: anywhere; } details li + li { border
 details ul { padding-bottom: 6px; border-bottom: 1px solid var(--line); } details ol { margin: 8px 0 12px; padding-left: 22px; }
 .tips li { padding: 10px 0; } .tips p { margin: 2px 0; } .tips a { display: inline-flex; align-items: center; min-height: 44px; color: var(--main); font-weight: 600; }
 
+/* Conta da una foto */
+#photo-box { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+#photo { display: block; max-width: 100%; max-height: 58dvh; border-radius: 12px; cursor: crosshair; touch-action: manipulation; }
+#photo-marks { position: absolute; inset: 0; pointer-events: none; }
+#photo-marks i { position: absolute; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid #fff; border-radius: 50%; background: #17614c; color: #fff; font: 700 .85rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+#photo-sum { margin: 10px 0 0; text-align: center; }
+.btn:disabled, .plain:disabled { opacity: .45; cursor: default; }
+
 /* Lettore di codici (barcode.js) */
 dialog.bc-dlg { width: 100%; max-width: 560px; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border-radius: 0; background: #000; }
 dialog.bc-dlg[open] { display: flex; flex-direction: column; }
