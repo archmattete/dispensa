@@ -74,8 +74,9 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-weight: 600; font-s
 #toast { position: fixed; z-index: 5; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); }
 #toast button { color: inherit; text-decoration: underline; }
 
-/* Data stimata per i freschi */
-#guess { padding: 12px 14px; border: 1px dashed var(--main); border-radius: 12px; font-size: .9rem; } #guess p { margin: 0; } #guess .btn { width: 100%; margin-top: 10px; }
+/* Date stimate: freschi e durata da aperto */
+.hint { margin: 0; padding: 12px 14px; border: 1px dashed var(--main); border-radius: 12px; font-size: .9rem; } .hint:empty { display: none; } .hint p { margin: 0; } .hint .btn { width: 100%; margin-top: 10px; }
+#since-sum b { font-size: 1.05rem; } #since-sum.late { border-color: var(--bad); } #since-sum.late b { color: var(--bad); } #f-since .chips { margin: 0; } #f-since .note { margin: 0; } #f-since .note:empty { display: none; }
 
 /* Cibi in scadenza e ricette */
 #dlg-ideas h3 { font-size: 1rem; margin: 20px 0 8px; } #dlg-ideas .seg button { flex: 1 1 auto; padding: 0 2px; font-size: .88rem; white-space: nowrap; }

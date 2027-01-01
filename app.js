@@ -57,7 +57,7 @@ function render() {
 const emoji = x => `<span class="emoji" aria-hidden="true">${Emoji.of(x)}</span>`;
 function row(x, now) {
   const d = Logic.due(x);
-  const info = [Logic.KINDS[x.kind].label, x.place, x.opened ? `aperto il ${fmt(x.opened)}` : ''].filter(Boolean);
+  const info = [Logic.KINDS[x.kind].label, x.place, x.opened ? `aperto ${Logic.since(x.opened, now)}` : ''].filter(Boolean);
   return `<li><button class="item" data-edit="${esc(x.id)}">${emoji(x)}<span class="what"><b>${esc(x.name)}</b><small>${esc(info.join(' · '))}</small></span>
     ${d ? `<span class="when"><b>${Logic.when(x, now)}</b><small>${Logic.isGuess(x) ? `stima ${fmt(d).replace(/ \d{4}$/, '')}` : fmt(d)}</small></span>` : ''}</button>
     <span class="count" role="group" aria-label="Quantità: ${esc(x.name)}"><button data-use="${esc(x.id)}" aria-label="${usedWord(x.kind)} uno: ${esc(x.name)}">−</button><b>${x.qty}</b><button data-plus="${esc(x.id)}" aria-label="Aggiungi uno: ${esc(x.name)}"${x.qty >= Logic.MAX_QTY ? ' disabled' : ''}>+</button></span></li>`;
@@ -67,7 +67,7 @@ function row(x, now) {
 function finish(id, how) {
   const it = state.items.find(x => x.id === id), before = state;
   if (!it) return;
-  const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, place: it.place, afterOpen: it.afterOpen, qty: 1, how, date: Logic.today() };
+  const entry = { id: uid(), name: it.name, kind: it.kind, code: it.code, place: it.place, afterOpen: it.afterOpen, openGuess: it.openGuess, qty: 1, how, date: Logic.today() };
   if (save({ ...state, items: Logic.take(state.items, id), log: Logic.record(state.log, entry).slice(0, 2000) }))
     toast(`${it.name}: ${how === 'used' ? usedWord(it.kind).toLowerCase() : 'buttato'}, ${it.qty > 2 ? `ne restano ${it.qty - 1}` : it.qty === 2 ? 'ne resta 1' : 'era l\'ultimo: tolto dall\'elenco'}`, () => save(before));
 }
@@ -78,19 +78,55 @@ function addOne(id) {
 // Il numero può indicare confezioni (3 litri di latte) o pezzi di una sola confezione (6 uova): all'apertura cambia tutto, quindi si chiede
 function askOpen(id) {
   const it = state.items.find(x => x.id === id);
-  if (it.qty <= 1) return openToday(id);
+  if (it.qty <= 1) return openSince(id);
   $('#open-title').textContent = `${it.name}: cosa hai aperto?`;
   $('#open-one').textContent = `Una confezione delle ${it.qty}`;
   $('#open-all').textContent = `La confezione che contiene tutti i ${it.qty} pezzi`;
-  $('#open-one').onclick = () => { $('#dlg-open').close(); openToday(id); };
-  $('#open-all').onclick = () => { $('#dlg-open').close(); openToday(id, true); };
+  $('#open-one').onclick = () => { $('#dlg-open').close(); openSince(id); };
+  $('#open-all').onclick = () => { $('#dlg-open').close(); openSince(id, true); };
   $('#dlg-open').showModal();
 }
-function openToday(id, all = false) {
-  const it = state.items.find(x => x.id === id), before = state;
-  if (save({ ...state, items: Logic.open(state.items, id, uid(), Logic.today(), all) }))
-    toast(`${it.name}: aperto oggi${it.afterOpen ? '' : '. Indica quanti giorni dura da aperto per aggiornare la scadenza'}`, () => save(before));
+/* Aperto da quanto: il giorno di apertura e quanti giorni dura da aperto. Per il cibo la durata è proposta da opened.js;
+   se resta quella proposta la data è segnata come stima */
+const S = $('#f-since').elements;
+const lasting = (name, kind, place) => kind === 'food' ? Opened.of(name, place) : null;
+let sinceItem = null, sinceAll = false, sinceGuess = null;
+function renderSince() {
+  const now = Logic.today(), day = S.opened.value, days = Number(S.afterOpen.value) || null, it = sinceItem;
+  for (const b of $('#since-days').children) b.setAttribute('aria-pressed', day === Logic.addDays(now, -b.dataset.ago));
+  const own = it.afterOpen && !it.openGuess && days === it.afterOpen;
+  $('#since-note').textContent = it.kind === 'med' ? 'Per colliri, sciroppi e creme i giorni sono scritti sulla confezione o nel foglietto illustrativo.'
+    : own ? 'La durata che avevi indicato per questo prodotto.'
+    : sinceGuess && days === sinceGuess.days ? `Stima per il prodotto chiuso bene in frigo. ${sinceGuess.note} Se sulla confezione c'è un altro numero, scrivi quello.`.replace('  ', ' ')
+    : sinceGuess ? '' : 'Non ho una stima per questo prodotto: guarda sulla confezione. Se lasci vuoto, vale la scadenza stampata.';
+  const open = Logic.isDate(day) && days ? Logic.addDays(day, days) : null, due = Logic.due({ expiry: it.expiry, opened: day, afterOpen: open && days });
+  const late = due && due < now;
+  $('#since-sum').innerHTML = !due ? '' : `${it.kind === 'food' ? 'Da consumare entro' : 'Da usare entro'}: <b>${fmt(due)}</b> (${Logic.since(due, now).replace(/^da (.+)/, '$1 fa')})${
+    open && it.expiry && it.expiry < open ? `<br>Vale la data ${it.guess ? 'già indicata' : 'sulla confezione'}, che arriva prima.` : ''}${late ? '<br>Il tempo consigliato è già passato.' : ''}`;
+  $('#since-sum').classList.toggle('late', !!late);
 }
+function openSince(id, all = false) {
+  const it = sinceItem = state.items.find(x => x.id === id);
+  sinceAll = all; sinceGuess = lasting(it.name, it.kind, it.place);
+  $('#since-title').textContent = `${it.name}: da quanto è aperto?`;
+  S.opened.max = Logic.today();
+  S.opened.value = (all || it.qty <= 1) && it.opened || Logic.today();
+  S.afterOpen.value = it.afterOpen || sinceGuess?.days || '';
+  renderSince();
+  $('#dlg-since').showModal();
+}
+$('#since-days').onclick = e => { if (e.target.dataset.ago) { S.opened.value = Logic.addDays(Logic.today(), -e.target.dataset.ago); renderSince(); } };
+S.opened.oninput = S.afterOpen.oninput = renderSince;
+$('#f-since').onsubmit = e => {
+  e.preventDefault();
+  const it = sinceItem, before = state, day = S.opened.value, afterOpen = Number(S.afterOpen.value) || null;
+  const openGuess = !!afterOpen && (it.afterOpen === afterOpen ? !!it.openGuess : afterOpen === sinceGuess?.days);
+  $('#dlg-since').close();
+  if (save({ ...state, items: Logic.open(state.items, it.id, uid(), day, sinceAll, { afterOpen, openGuess }) })) {
+    const d = Logic.due({ ...it, opened: day, afterOpen });
+    toast(`${it.name}: aperto ${Logic.since(day)}${d ? `, ${it.kind === 'food' ? 'da consumare' : 'da usare'} entro il ${fmt(d)}` : ''}`, () => save(before));
+  }
+};
 
 /* ---------- Scheda ---------- */
 const F = $('#f-item').elements;
@@ -141,7 +177,34 @@ $('#guess-ok').onclick = () => {
   guessHint();
   F.expiry.focus({ preventScroll: true });   // il pulsante è sparito
 };
-F.name.oninput = F.place.oninput = guessHint;
+/* Durata da aperto nella scheda: si propone quando c'è il giorno di apertura e manca la durata. `openGuessed` = nel campo c'è la stima */
+let openGuessed = false;
+function openHint() {
+  const g = lasting(F.name.value, F.kind.value, F.place.value), day = F.opened.value, ask = g && !F.afterOpen.value;
+  const show = Logic.isDate(day) && (ask || openGuessed);
+  $('#lasts').hidden = !show;
+  $('#lasts-ok').hidden = !ask;
+  if (!show) return;
+  const until = fmt(Logic.addDays(day, g && ask ? g.days : Number(F.afterOpen.value)));
+  $('#lasts p').textContent = ask ? `Da aperto, in frigo, di solito dura circa ${Fresh.span(g.days)}: fino al ${until}. ${g.note}`.trim()
+    : `Durata stimata: fino al ${until}. Se sulla confezione c'è un altro numero, scrivi quello.`;
+}
+$('#lasts-ok').onclick = () => {
+  F.afterOpen.value = lasting(F.name.value, F.kind.value, F.place.value).days;
+  openGuessed = true;
+  openHint();
+  F.afterOpen.focus({ preventScroll: true });   // il pulsante è sparito
+};
+F.opened.oninput = openHint;
+F.afterOpen.oninput = () => { openGuessed = false; openHint(); };
+F.name.oninput = F.place.oninput = () => {
+  guessHint();
+  if (openGuessed && !editing) {                // prodotto nuovo: la stima segue il nome
+    const g = lasting(F.name.value, F.kind.value, F.place.value);
+    openGuessed = !!g; F.afterOpen.value = g?.days ?? '';
+  }
+  openHint();
+};
 F.expiry.oninput = F.month.oninput = () => { guessed = false; guessHint(); };
 
 function openItem(it, preset = {}, msg = '') {
@@ -156,13 +219,15 @@ function openItem(it, preset = {}, msg = '') {
   monthMode(false);
   guessed = !!v.guess; guessWhere = Fresh.of(v.name || '', v.place)?.where;
   guessHint();
+  openGuessed = !!v.openGuess;
+  openHint();
   $('#item-title').textContent = it ? 'Modifica' : 'Aggiungi';
   $('#item-acts').hidden = $('#item-del').hidden = !it;
   $('#item-msg').textContent = msg; $('#item-msg').hidden = !msg;
   $('#places').innerHTML = [...new Set(['Frigo', 'Freezer', 'Dispensa', 'Armadietto dei farmaci', 'Bagno', 'Ripostiglio', 'Cassetta degli attrezzi', ...state.items.map(x => x.place).filter(Boolean)])].map(p => `<option value="${esc(p)}">`).join('');
   $('#dlg-item').showModal();
 }
-for (const r of F.kind) r.onchange = () => { kindHint(); guessHint(); };
+for (const r of F.kind) r.onchange = () => { kindHint(); guessHint(); openHint(); };
 F.monthOnly.onchange = () => {
   const on = F.monthOnly.checked;
   if (guessed) { guessed = false; F.expiry.value = F.month.value = ''; }   // si sta leggendo la confezione: la stima non serve più
@@ -176,7 +241,7 @@ $('#f-item').onsubmit = e => {
   const name = F.name.value.trim();
   if (!name) { F.name.value = ''; F.name.reportValidity(); return; }
   const expiry = F.monthOnly.checked ? (F.month.value ? Logic.endOfMonth(F.month.value) : null) : F.expiry.value;
-  const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned, guess: guessed });
+  const it = Logic.clean({ id: editing || uid(), name, kind: F.kind.value, qty: F.qty.value, expiry, place: F.place.value.trim(), opened: F.opened.value, afterOpen: F.afterOpen.value, note: F.note.value.trim(), code: scanned, guess: guessed, openGuess: openGuessed });
   if (save({ ...state, items: editing ? state.items.map(x => x.id === editing ? it : x) : [...state.items, it] })) {
     $('#dlg-item').close();
     toast(editing ? 'Modifiche salvate' : `${Emoji.of(it)} ${it.name} aggiunto`);
@@ -258,7 +323,7 @@ async function gotCode(raw) {
   const preset = { code, expiry: gs?.expiry, note: gs?.lot ? `Lotto ${gs.lot}` : '' };
   if (gs) preset.kind = 'med';
   const known = [...state.items].reverse().find(x => x.code === code) || state.log.find(x => x.code === code);
-  if (known) return openItem(null, { ...preset, name: known.name, kind: known.kind, place: known.place, afterOpen: known.afterOpen }, 'Prodotto già inserito in passato: controlla la scadenza.');
+  if (known) return openItem(null, { ...preset, name: known.name, kind: known.kind, place: known.place, afterOpen: known.afterOpen, openGuess: known.openGuess }, 'Prodotto già inserito in passato: controlla la scadenza.');
   if (gs) return openItem(null, preset, `${gs.expiry ? 'Scadenza letta dalla confezione. ' : ''}Scrivi il nome del farmaco: la prossima volta lo ricorderò.`);
   if (!Barcode.validEAN(code)) return openItem(null, preset, 'Codice letto. Scrivi il nome: la prossima volta lo ricorderò.');
   toast('Cerco il prodotto…');
