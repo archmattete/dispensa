@@ -158,6 +158,6 @@ const Recipes = (() => {
   }
   const searchUrl = it => `https://www.google.com/search?q=${encodeURIComponent(`ricette con ${it.name.split(' · ')[0]}`)}`;
 
-  return { FOODS, BOOK, compile, first, isPet, foodOf, expiring, expired, ideas, tip, searchUrl };
+  return { FOODS, BOOK, NOT_FOOD, LINK, plain, compile, first, isPet, foodOf, expiring, expired, ideas, tip, searchUrl };
 })();
 if (typeof module !== 'undefined') module.exports = Recipes;

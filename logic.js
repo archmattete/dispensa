@@ -19,6 +19,8 @@ const Logic = (() => {
     if (it.expiry && open) return open < it.expiry ? open : it.expiry;
     return it.expiry || open;
   }
+  // La data che conta è una stima accettata dalla persona (fresh.js), non una scadenza stampata
+  const isGuess = it => !!it.guess && due(it) === it.expiry;
 
   // food = cibo, med = farmaci e materiale da medicazione (cerotti, disinfettanti, termometro), home = consumabili per la casa,
   // fix = manutenzione (attrezzi, colle, feltrini); home e fix di solito sono senza scadenza
@@ -131,7 +133,7 @@ const Logic = (() => {
     let count = 0;
     for (const it of items) for (const r of reminders(it, prefs, now)) {
       count++;
-      const w = r.n === 0 ? 'scade oggi' : r.n === 1 ? 'scade domani' : `scade tra ${r.n} giorni`;
+      const w = (r.n === 0 ? 'scade oggi' : r.n === 1 ? 'scade domani' : `scade tra ${r.n} giorni`) + (isGuess(it) ? ' (data stimata)' : '');
       const day = r.day.replace(/-/g, '');
       L.push('BEGIN:VEVENT', `UID:${it.id}-${r.n}@dispensa`, `DTSTAMP:${dts}`,
         `DTSTART:${day}T${pad(prefs.hour)}0000`, `DTEND:${day}T${pad(prefs.hour)}1500`,
@@ -151,9 +153,10 @@ const Logic = (() => {
       id: String(x.id), name: x.name.trim(), kind: kindOf(x.kind), place: str(x.place), code: str(x.code), note: str(x.note),
       qty: Math.max(1, Math.floor(Number(x.qty)) || 1), expiry: isDate(x.expiry) ? x.expiry : null, opened: isDate(x.opened) ? x.opened : null,
       afterOpen: Math.min(3650, Math.max(0, Math.floor(Number(x.afterOpen)) || 0)) || null,
+      guess: x.guess === true && isDate(x.expiry),
     };
   }
 
-  return { today, addDays, diff, isDate, endOfMonth, due, KINDS, GROUPS, group, when, open, take, add, mark, MAX_QTY, count, record, parseGS1, reminders, ics, clean };
+  return { today, addDays, diff, isDate, endOfMonth, due, isGuess, KINDS, GROUPS, group, when, open, take, add, mark, MAX_QTY, count, record, parseGS1, reminders, ics, clean };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
