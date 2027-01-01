@@ -6,6 +6,7 @@ App personale per le scadenze di cibo e farmaci (compresi cerotti, garze, disinf
 - **Codici:** legge i codici a barre (nome da Open Food Facts) e il DataMatrix dei farmaci, che contiene anche la scadenza.
 - **Ricette:** mostra i cibi in scadenza e propone ricette e altri utilizzi, da un ricettario interno che funziona offline.
 - **Emoji:** ogni prodotto ha la sua, scelta dal nome; se il nome non è riconosciuto vale quella della categoria.
+- **Conta da una foto:** nella scheda si apre una foto e si tocca ogni pezzo; il numero dei segni diventa la quantità. La foto non viene salvata né inviata.
 - **Promemoria:** crea un file `.ics` con gli avvisi da aprire nel calendario del telefono.
 
 ## Provarla

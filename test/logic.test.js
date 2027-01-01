@@ -94,3 +94,14 @@ test('storico: pezzi uguali dello stesso giorno in una riga', () => {
   assert.equal(L.record(log, { ...e, date: '2027-01-02' }).length, 2);
   assert.equal(L.count({}), 1);
 });
+
+test('conta da una foto: un tocco segna, un tocco sul segno lo toglie', () => {
+  let m = L.mark([], 50, 50);
+  m = L.mark(m, 120, 50);
+  m = L.mark(m, 90, 50);
+  assert.equal(m.length, 3);
+  assert.deepEqual(L.mark(m, 100, 50), [{ x: 50, y: 50 }, { x: 120, y: 50 }]);   // toglie il più vicino, non il primo
+  assert.equal(L.mark(m, 200, 200).length, 4);
+  const full = Array.from({ length: L.MAX_QTY }, (_, i) => ({ x: i * 100, y: 0 }));
+  assert.equal(L.mark(full, 50, 900).length, L.MAX_QTY);
+});

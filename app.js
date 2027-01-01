@@ -158,6 +158,43 @@ $('#item-del').onclick = () => {
   if (save({ ...state, items: state.items.filter(x => x.id !== editing) })) toast(`${it.name} eliminato`, () => save(before));
 };
 
+/* ---------- Conta da una foto ----------
+   La foto resta in memoria finché la finestra è aperta: non si salva e non si invia. */
+let marks = [];
+function renderMarks() {
+  const n = marks.length, c = $('#photo');
+  $('#photo-marks').innerHTML = marks.map((m, i) => `<i style="left:${m.x / c.clientWidth * 100}%;top:${m.y / c.clientHeight * 100}%">${i + 1}</i>`).join('');
+  $('#photo-sum').innerHTML = n ? `Segnati: <b>${n}</b>` : 'Nessun pezzo segnato';
+  $('#photo-ok').textContent = n ? `Usa ${n}` : 'Usa';
+  $('#photo-ok').disabled = $('#photo-clear').disabled = !n;
+}
+$('#photo-file').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let bmp;
+  try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+  catch { toast('Non riesco ad aprire questa foto: prova con un\'altra'); return; }
+  const c = $('#photo'), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  marks = [];
+  $('#dlg-photo').showModal();
+  renderMarks();
+};
+$('#photo').onclick = e => { marks = Logic.mark(marks, e.offsetX, e.offsetY); renderMarks(); };
+$('#photo-clear').onclick = () => { marks = []; renderMarks(); };
+$('#photo-ok').onclick = () => { F.qty.value = marks.length; $('#dlg-photo').close(); };
+$('#dlg-photo').onclose = () => { marks = []; $('#photo').width = $('#photo').height = 1; };
+// se il telefono ruota cambia la misura della foto: i segni restano sui pezzi
+let photoW = 0;
+new ResizeObserver(([x]) => {
+  const w = x.contentRect.width;
+  if (w && photoW && marks.length) marks = marks.map(m => ({ x: m.x * w / photoW, y: m.y * w / photoW }));
+  if (w) photoW = w;
+}).observe($('#photo'));
+
 /* ---------- Lettura del codice ----------
    Prima si guarda tra i prodotti già inseriti, poi (solo per il cibo) su Open Food Facts. */
 async function lookupFood(code) {

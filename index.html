@@ -56,6 +56,7 @@
       <label><span id="expiry-label">Scadenza</span><input name="expiry" type="date"><input name="month" type="month" placeholder="AAAA-MM" pattern="\d{4}-(0[1-9]|1[0-2])" hidden></label>
       <label>Quanti ne hai<input name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric" required></label>
     </div>
+    <label class="btn" id="photo-pick">Conta da una foto<input type="file" id="photo-file" accept="image/*" class="vh"></label>
     <label class="check"><input type="checkbox" name="monthOnly"> Sulla confezione c'è solo mese e anno</label>
     <label>Dove si trova<input name="place" list="places" maxlength="60" placeholder="Frigo, freezer, armadietto…"></label>
     <datalist id="places"></datalist>
@@ -76,6 +77,14 @@
   <h2 id="open-title"></h2>
   <div class="stack"><button class="btn wide" id="open-one"></button><button class="btn wide" id="open-all"></button></div>
   <div class="foot"><button class="btn" data-close>Annulla</button></div>
+</dialog>
+
+<dialog id="dlg-photo" aria-labelledby="photo-title">
+  <h2 id="photo-title">Conta da una foto</h2>
+  <p class="note">Tocca ogni pezzo per segnarlo. Tocca un segno per toglierlo. La foto non viene salvata né inviata.</p>
+  <div id="photo-box"><canvas id="photo" role="img" aria-label="La tua foto"></canvas><div id="photo-marks"></div></div>
+  <p class="sum" id="photo-sum" role="status"></p>
+  <div class="foot"><button class="plain danger" id="photo-clear">Togli i segni</button><button class="btn" data-close>Annulla</button><button class="btn main" id="photo-ok"></button></div>
 </dialog>
 
 <dialog id="dlg-ideas">
